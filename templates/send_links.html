@@ -1,0 +1,33 @@
+{% extends 'layout.html' %}
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card mt-4 shadow-sm">
+        <div class="card-body">
+          <h1 class="card-title">Send Assessment Links</h1>
+          <p class="text-muted">Paste one candidate per line as `Name, Team, EmployeeID, email@example.com` or `Name, email@example.com`.</p>
+          <form method="POST" action="{{ url_for('send_links') }}">
+            <div class="form-group">
+              <label for="set_name">Select Assessment</label>
+              <select id="set_name" name="set_name" class="form-control" required>
+                <option value="">Choose an assessment</option>
+                {% for set_name in question_files %}
+                  <option value="{{ set_name }}">{{ set_name.replace('_', ' ').title() }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="contacts">Candidate list</label>
+              <textarea id="contacts" name="contacts" class="form-control" rows="8" placeholder="John Doe, john@example.com\nJane Smith, jane@example.com" required></textarea>
+            </div>
+            <div class="form-group">
+              <label for="note">Admin note (optional)</label>
+              <textarea id="note" name="note" class="form-control" rows="3" placeholder="Add a short note to the exam invitation."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Send Links</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

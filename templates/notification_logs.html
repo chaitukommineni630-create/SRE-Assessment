@@ -1,0 +1,60 @@
+{% extends 'layout.html' %}
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1>Notification Logs</h1>
+      <p class="text-muted">Review all sent and queued email invitation records, including exam links and delivery status.</p>
+    </div>
+    <div>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-secondary mr-2">Back to dashboard</a>
+      <a href="{{ url_for('download_excel') }}" class="btn btn-success">Download Excel</a>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover table-bordered shadow-sm">
+      <thead class="thead-light">
+        <tr>
+          <th>Email</th>
+          <th>Name</th>
+          <th>Team</th>
+          <th>Employee ID</th>
+          <th>Assessment</th>
+          <th>Exam Link</th>
+          <th>Status</th>
+          <th>Attempts</th>
+          <th>Reminder Sent</th>
+          <th>Last Sent</th>
+          <th>Message</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in logs %}
+          <tr>
+            <td>{{ entry.candidate_email }}</td>
+            <td>{{ entry.candidate_name or '-' }}</td>
+            <td>{{ entry.team_name or '-' }}</td>
+            <td>{{ entry.employee_id or '-' }}</td>
+            <td>{{ entry.set_name }}</td>
+            <td>
+              {% if entry.exam_link %}
+                <a href="{{ entry.exam_link }}" target="_blank">Link</a>
+              {% else %}
+                -
+              {% endif %}
+            </td>
+            <td>{{ entry.last_status or 'unknown' }}</td>
+            <td>{{ entry.delivery_attempts or 0 }}</td>
+            <td>{{ 'Yes' if entry.reminder_sent else 'No' }}</td>
+            <td>{{ entry.last_sent_at }}</td>
+            <td>{{ entry.message or '-' }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="11" class="text-center">No notification logs available.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

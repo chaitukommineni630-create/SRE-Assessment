@@ -1,0 +1,36 @@
+{% extends 'layout.html' %}
+{% block content %}
+  <h1>Exam: {{ set_name.replace('_', ' ').title() }}</h1>
+  <p class="text-muted">Answer all questions. Cheating protections are enabled for browser-based access.</p>
+  <div class="alert alert-danger">Focus loss or tab switch will show a warning. Do not copy/paste.</div>
+  <div class="alert alert-warning"><span id="cursorWarning">Move your cursor over the page to show coordinates.</span></div>
+  <form method="POST" action="{{ url_for('submit_exam', set_name=set_name) }}">
+    <div class="form-group">
+      <label for="candidate_name">Name</label>
+      <input id="candidate_name" name="candidate_name" class="form-control" required>
+    </div>
+    <div class="form-group">
+      <label for="candidate_email">Email</label>
+      <input id="candidate_email" name="candidate_email" type="email" class="form-control" required>
+    </div>
+    {% for q in questions %}
+      <div class="card mb-3">
+        <div class="card-body">
+          <h5>Question {{ loop.index }}:</h5>
+          <p>{{ q.question }}</p>
+          {% if q.options %}
+            {% for option in q.options %}
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="{{ q.id }}" id="q{{ q.id }}opt{{ loop.index }}" value="{{ option }}" required>
+                <label class="form-check-label" for="q{{ q.id }}opt{{ loop.index }}">{{ option }}</label>
+              </div>
+            {% endfor %}
+          {% else %}
+            <input class="form-control" name="{{ q.id }}" required>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary">Submit Exam</button>
+  </form>
+{% endblock %}

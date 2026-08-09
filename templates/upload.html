@@ -1,0 +1,14 @@
+{% extends 'layout.html' %}
+{% block content %}
+  <h1>Upload Question Set</h1>
+  <form method="POST" enctype="multipart/form-data">
+    <div class="form-group">
+      <label for="file">JSON File</label>
+      <input type="file" class="form-control-file" id="file" name="file" accept="application/json">
+    </div>
+    <button type="submit" class="btn btn-success">Upload</button>
+  </form>
+  <div class="mt-4">
+    <p>Question JSON structure should be an array of objects with id, question, options, and answer.</p>
+  </div>
+{% endblock %}

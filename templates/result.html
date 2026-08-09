@@ -1,0 +1,16 @@
+{% extends 'layout.html' %}
+{% block content %}
+  <h1>Exam Result</h1>
+  <p>{{ result.candidate_name }} ({{ result.candidate_email }})</p>
+  <ul class="list-group mb-3">
+    <li class="list-group-item">Assessment: {{ result.set_name }}</li>
+    <li class="list-group-item">Team Name: {{ result.team_name or '-' }}</li>
+    <li class="list-group-item">Employee ID: {{ result.employee_id or '-' }}</li>
+    <li class="list-group-item">Score: {{ result.score }} / {{ result.total }}</li>
+    <li class="list-group-item">Percentage: {{ result.percentage }}%</li>
+    <li class="list-group-item">Understanding level: {{ result.level }}</li>
+    <li class="list-group-item">Cheat events recorded: {{ result.cheat_count }}</li>
+    <li class="list-group-item">Timestamp: {{ result.timestamp }}</li>
+  </ul>
+  <a href="{{ url_for('index') }}" class="btn btn-secondary">Back to home</a>
+{% endblock %}

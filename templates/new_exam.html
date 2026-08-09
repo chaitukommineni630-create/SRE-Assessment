@@ -1,0 +1,186 @@
+{% extends 'layout.html' %}
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card mt-4 shadow-sm">
+        <div class="card-body">
+          <h1 class="card-title">{{ set_name.replace('_', ' ').title() }}</h1>
+          <p class="text-muted">Complete all questions in this secure exam environment.</p>
+          <div class="alert alert-danger">Do not switch tabs or attempt to copy content. The system will record suspicious behavior.</div>
+          <div class="alert alert-warning"><span id="cheatStatus">No suspicious activity detected.</span></div>
+          <form method="POST" action="{{ url_for('submit_exam', set_name=set_name) }}">
+            <input type="hidden" id="exam_token" name="exam_token" value="{{ exam_token }}">
+            <input type="hidden" id="cheat_count" name="cheat_count" value="0">
+            <input type="hidden" id="responses_data" name="responses_data" value="{}">
+            <div class="form-row">
+              <div class="form-group col-md-6">
+                <label for="candidate_name">Name</label>
+                <input id="candidate_name" name="candidate_name" class="form-control" required>
+              </div>
+              <div class="form-group col-md-6">
+                <label for="candidate_email">Email</label>
+                <input id="candidate_email" name="candidate_email" type="email" class="form-control" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group col-md-6">
+                <label for="team_name">Team Name</label>
+                <input id="team_name" name="team_name" class="form-control">
+              </div>
+              <div class="form-group col-md-6">
+                <label for="employee_id">Employee ID</label>
+                <input id="employee_id" name="employee_id" class="form-control">
+              </div>
+            </div>
+            {% for q in questions %}
+              <div class="card mb-3 question-card" data-question-index="{{ loop.index0 }}" style="display: none;">
+                <div class="card-body">
+                  <h5 class="card-title">Question {{ loop.index }}</h5>
+                  <p class="card-text">{{ q.question }}</p>
+                  {% if q.options %}
+                    {% for option in q.options %}
+                      <div class="custom-control custom-radio">
+                        <input type="radio" id="q{{ q.id }}opt{{ loop.index }}" name="{{ q.id }}" value="{{ option }}" class="custom-control-input">
+                        <label class="custom-control-label" for="q{{ q.id }}opt{{ loop.index }}">{{ option }}</label>
+                      </div>
+                    {% endfor %}
+                  {% else %}
+                    <input class="form-control" name="{{ q.id }}">
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <span id="questionCounter">Question 1 of {{ questions|length }}</span>
+              <button type="button" id="nextButton" class="btn btn-secondary">Next</button>
+            </div>
+            <button type="submit" id="submitButton" class="btn btn-primary btn-block" style="display: none;">Submit Exam</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const cheatCountInput = document.getElementById('cheat_count');
+  const cheatStatus = document.getElementById('cheatStatus');
+  let cheatCount = 0;
+
+  const recordCheat = (reason) => {
+    cheatCount += 1;
+    cheatCountInput.value = cheatCount;
+    cheatStatus.textContent = `Suspicious activity recorded: ${reason}. Events: ${cheatCount}`;
+    cheatStatus.classList.add('font-weight-bold');
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      recordCheat('Tab hidden or switched');
+    }
+  });
+
+  document.addEventListener('copy', (e) => {
+    e.preventDefault();
+    recordCheat('Copy prevented');
+  });
+
+  document.addEventListener('cut', (e) => {
+    e.preventDefault();
+    recordCheat('Cut prevented');
+  });
+
+  document.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    recordCheat('Context menu blocked');
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const blocked = ['F12', 'u', 'U'];
+    if (blocked.includes(e.key) || ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'a'].includes(e.key.toLowerCase()))) {
+      e.preventDefault();
+      recordCheat('Restricted key prevented');
+    }
+  });
+
+  window.addEventListener('blur', () => recordCheat('Window lost focus'));
+  window.addEventListener('pagehide', () => recordCheat('Page hidden'));
+
+  const questionCards = document.querySelectorAll('.question-card');
+  const totalQuestions = questionCards.length;
+  const counter = document.getElementById('questionCounter');
+  const nextButton = document.getElementById('nextButton');
+  const submitButton = document.getElementById('submitButton');
+  const responsesField = document.getElementById('responses_data');
+  const examForm = document.querySelector('form');
+  let currentIndex = 0;
+
+  const updateQuestionView = () => {
+    questionCards.forEach((card, index) => {
+      card.style.display = index === currentIndex ? 'block' : 'none';
+    });
+    counter.textContent = `Question ${currentIndex + 1} of ${totalQuestions}`;
+    nextButton.style.display = currentIndex === totalQuestions - 1 ? 'none' : 'inline-block';
+    submitButton.style.display = currentIndex === totalQuestions - 1 ? 'block' : 'none';
+    window.history.pushState(null, '', window.location.href);
+  };
+
+  const serializeAnswers = () => {
+    const answerMap = {};
+    questionCards.forEach((card) => {
+      const questionId = card.querySelector('input, textarea')?.name;
+      if (!questionId) {
+        return;
+      }
+      const selected = card.querySelector('input[type="radio"]:checked');
+      if (selected) {
+        answerMap[questionId] = selected.value;
+      } else {
+        const textInput = card.querySelector('input[type="text"]');
+        if (textInput) {
+          answerMap[questionId] = textInput.value;
+        }
+      }
+    });
+    responsesField.value = JSON.stringify(answerMap);
+  };
+
+  nextButton.addEventListener('click', () => {
+    const currentCard = questionCards[currentIndex];
+    const selected = currentCard.querySelector('input[type="radio"]:checked');
+    const textInput = currentCard.querySelector('input[type="text"]');
+
+    if (!selected && (!textInput || !textInput.value.trim())) {
+      alert('Please answer this question before moving on.');
+      return;
+    }
+
+    serializeAnswers();
+    currentIndex = Math.min(totalQuestions - 1, currentIndex + 1);
+    updateQuestionView();
+  });
+
+  examForm.addEventListener('submit', (event) => {
+    serializeAnswers();
+    const unanswered = Array.from(questionCards).some((card) => {
+      const selected = card.querySelector('input[type="radio"]:checked');
+      const textInput = card.querySelector('input[type="text"]');
+      return !selected && (!textInput || !textInput.value.trim());
+    });
+    if (unanswered) {
+      event.preventDefault();
+      alert('Please answer all questions before submitting.');
+    }
+  });
+
+  questionCards.forEach((card) => {
+    card.addEventListener('change', serializeAnswers);
+  });
+
+  window.addEventListener('popstate', (event) => {
+    window.history.pushState(null, '', window.location.href);
+  });
+
+  updateQuestionView();
+</script>
+{% endblock %}

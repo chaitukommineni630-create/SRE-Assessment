@@ -1,0 +1,61 @@
+{% extends 'layout.html' %}
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1>Pending Candidates</h1>
+      <p class="text-muted">Candidates who have been sent exam links but have not completed the assessment yet.</p>
+    </div>
+    <div>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-secondary mr-2">Back to dashboard</a>
+      <a href="{{ url_for('download_excel') }}" class="btn btn-success">Download Excel</a>
+    </div>
+  </div>
+  <form class="form-inline mb-3" method="GET" action="{{ url_for('pending') }}">
+    <input type="text" name="filter" class="form-control mr-2" placeholder="Filter by email, name, or team" value="{{ request.args.get('filter', '') }}">
+    <button type="submit" class="btn btn-secondary">Filter</button>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table table-hover table-bordered shadow-sm">
+      <thead class="thead-light">
+        <tr>
+          <th>Email</th>
+          <th>Name</th>
+          <th>Team</th>
+          <th>Employee ID</th>
+          <th>Assessment</th>
+          <th>Last Sent</th>
+          <th>Status</th>
+          <th>Delivery</th>
+          <th>Reminder Sent</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in pending %}
+          <tr>
+            <td>{{ entry.candidate_email }}</td>
+            <td>{{ entry.candidate_name or '-' }}</td>
+            <td>{{ entry.team_name or '-' }}</td>
+            <td>{{ entry.employee_id or '-' }}</td>
+            <td>{{ entry.set_name }}</td>
+            <td>{{ entry.last_sent_at }}</td>
+            <td>{{ 'Pending' }}</td>
+            <td>{{ entry.last_status or 'unknown' }} ({{ entry.delivery_attempts | default(0) }})</td>
+            <td>{{ 'Yes' if entry.reminder_sent else 'No' }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('send_reminder') }}" class="mb-0">
+                <input type="hidden" name="candidate_email" value="{{ entry.candidate_email }}">
+                <button type="submit" class="btn btn-sm btn-outline-primary">Send Reminder</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="8" class="text-center">No pending candidates found.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

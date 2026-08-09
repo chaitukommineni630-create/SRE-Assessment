@@ -1,0 +1,184 @@
+{% extends 'layout.html' %}
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1>Admin Dashboard</h1>
+      <p class="text-muted">Access quick links, review statistics, and manage follow-up communications.</p>
+    </div>
+    <div>
+      <a href="{{ url_for('results') }}" class="btn btn-outline-info mr-2">View Results</a>
+      <a href="{{ url_for('pending') }}" class="btn btn-outline-warning mr-2">Pending Candidates</a>
+      <a href="{{ url_for('notification_logs') }}" class="btn btn-outline-secondary mr-2">Notification Logs</a>
+      <a href="{{ url_for('logout') }}" class="btn btn-outline-danger">Logout</a>
+    </div>
+  </div>
+
+  <div class="mb-4 d-flex flex-wrap align-items-center justify-content-between">
+    <form class="form-inline mb-2" method="GET" action="{{ url_for('dashboard') }}">
+      <input type="text" name="email" class="form-control mr-2" placeholder="Filter by email" value="{{ request.args.get('email', '') }}">
+      <button type="submit" class="btn btn-secondary mr-2">Filter</button>
+      <a href="{{ url_for('download_excel') }}" class="btn btn-success mr-2">Download Excel Report</a>
+      <a href="{{ url_for('send_links') }}" class="btn btn-primary">Send Exam Links</a>
+    </form>
+    <div class="text-right">
+      <span class="badge badge-pill badge-{{ 'success' if smtp_status == 'Configured' else 'danger' }} mr-2">SMTP: {{ smtp_status }}</span>
+      <span class="badge badge-pill badge-{{ 'success' if scheduler_status == 'started' or scheduler_status == 'scheduled' else 'secondary' }}">Scheduler: {{ scheduler_status }}</span>
+      <form method="POST" action="{{ url_for('send_followup') }}" class="d-inline ml-2">
+        <button type="submit" class="btn btn-warning">Send Follow-up Emails</button>
+      </form>
+      <form method="POST" action="{{ url_for('send_summary_now') }}" class="d-inline ml-2">
+        <button type="submit" class="btn btn-info">Send Daily Summary Now</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-md-4 mb-3">
+      <div class="card border-info shadow-sm">
+        <div class="card-body">
+          <h5>Total Attempts</h5>
+          <p class="display-4">{{ stats.total_attempts }}</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4 mb-3">
+      <div class="card border-warning shadow-sm">
+        <div class="card-body">
+          <h5>Average Score</h5>
+          <p class="display-4">{{ stats.avg_percentage }}%</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4 mb-3">
+      <div class="card border-success shadow-sm">
+        <div class="card-body">
+          <h5>Pending Candidates</h5>
+          <p class="display-4">{{ stats.pending_reminders }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if pending_candidates %}
+  <div class="card mb-4 shadow-sm">
+    <div class="card-body">
+      <h5 class="card-title">Pending Candidate Status</h5>
+      <p class="text-muted">Candidates invited but not yet completed the assessment.</p>
+      <div class="table-responsive">
+        <table class="table table-sm table-bordered mb-0">
+          <thead class="thead-light">
+            <tr>
+              <th>Email</th>
+              <th>Name</th>
+              <th>Team</th>
+              <th>Employee ID</th>
+              <th>Assessment</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in pending_candidates[:10] %}
+              <tr>
+                <td>{{ entry.candidate_email }}</td>
+                <td>{{ entry.candidate_name or '-' }}</td>
+                <td>{{ entry.team_name or '-' }}</td>
+                <td>{{ entry.employee_id or '-' }}</td>
+                <td>{{ entry.set_name }}</td>
+                <td>Pending</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="table-responsive mb-4">
+    <h3>Completed Assessment Results</h3>
+    <table class="table table-hover table-bordered shadow-sm">
+      <thead class="thead-dark">
+        <tr>
+          <th>Timestamp</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Team</th>
+          <th>Employee ID</th>
+          <th>Assessment</th>
+          <th>Score</th>
+          <th>%</th>
+          <th>Level</th>
+          <th>Reminder</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for attempt in attempts %}
+          <tr>
+            <td>{{ attempt.timestamp }}</td>
+            <td>{{ attempt.candidate_name }}</td>
+            <td>{{ attempt.candidate_email }}</td>
+            <td>{{ attempt.team_name or '-' }}</td>
+            <td>{{ attempt.employee_id or '-' }}</td>
+            <td>{{ attempt.set_name }}</td>
+            <td>{{ attempt.score }}/{{ attempt.total }}</td>
+            <td>{{ attempt.percentage }}%</td>
+            <td>{{ attempt.level }}</td>
+            <td>{{ 'Yes' if attempt.reminder_sent else 'No' }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('send_reminder') }}" class="mb-0">
+                <input type="hidden" name="candidate_email" value="{{ attempt.candidate_email }}">
+                <button type="submit" class="btn btn-sm btn-outline-primary">Send Reminder</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if email_logs %}
+  <div class="table-responsive mt-4">
+    <h3>Email Delivery Log (recent)</h3>
+    <table class="table table-hover table-bordered shadow-sm">
+      <thead class="thead-light">
+        <tr>
+          <th>Email</th>
+          <th>Name</th>
+          <th>Team</th>
+          <th>Employee ID</th>
+          <th>Assessment</th>
+          <th>Status</th>
+          <th>Attempts</th>
+          <th>Reminder</th>
+          <th>Last Sent</th>
+          <th>Message</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in email_logs %}
+          <tr>
+            <td>{{ log.candidate_email }}</td>
+            <td>{{ log.candidate_name or '-' }}</td>
+            <td>{{ log.team_name or '-' }}</td>
+            <td>{{ log.employee_id or '-' }}</td>
+            <td>{{ log.set_name }}</td>
+            <td>
+              {% if log.exam_link %}
+                <a href="{{ log.exam_link }}" target="_blank">Link</a>
+              {% else %}
+                -
+              {% endif %}
+            </td>
+            <td>{{ log.last_status or 'unknown' }}</td>
+            <td>{{ log.delivery_attempts or 0 }}</td>
+            <td>{{ 'Yes' if log.reminder_sent else 'No' }}</td>
+            <td>{{ log.last_sent_at }}</td>
+            <td>{{ log.message or '-' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+{% endblock %}
