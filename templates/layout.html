@@ -108,11 +108,24 @@
       .custom-select,
       textarea,
       select {
-        background: rgba(255, 255, 255, 0.08) !important;
-        border: 1px solid rgba(255, 255, 255, 0.14) !important;
-        color: var(--text) !important;
+        background: rgba(13, 27, 49, 0.75) !important;
+        border: 1px solid rgba(255, 255, 255, 0.18) !important;
+        color: #ffffff !important;
         border-radius: var(--radius-md) !important;
         min-height: 48px;
+      }
+
+      select option {
+        background-color: #0d1b31 !important;
+        color: #ffffff !important;
+        padding: 12px !important;
+        font-weight: 500;
+      }
+
+      .bg-white select option,
+      .card-light select option {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
       }
 
       textarea.form-control {
@@ -121,15 +134,30 @@
 
       .form-control::placeholder,
       textarea::placeholder {
-        color: rgba(222, 231, 247, 0.58) !important;
+        color: rgba(222, 231, 247, 0.65) !important;
       }
 
       .form-control:focus,
       .custom-select:focus,
       textarea:focus,
       select:focus {
-        border-color: rgba(103, 168, 255, 0.75) !important;
-        box-shadow: 0 0 0 0.2rem rgba(103, 168, 255, 0.18) !important;
+        border-color: rgba(103, 168, 255, 0.85) !important;
+        box-shadow: 0 0 0 0.2rem rgba(103, 168, 255, 0.25) !important;
+      }
+
+      @keyframes fadeInSlide {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .animated-fade-in {
+        animation: fadeInSlide 0.4s ease-out forwards;
       }
 
       label,

@@ -627,8 +627,10 @@ def get_manual_exam_links():
             {
                 'name': registration.get('candidate_name', ''),
                 'email': registration.get('candidate_email', ''),
+                'passcode': registration.get('passcode', ''),
+                'experience_level': registration.get('experience_level', 'associate'),
                 'link': link,
-                'generated_at': registration.get('manual_link_generated_at', ''),
+                'generated_at': registration.get('manual_link_generated_at', registration.get('created_at', '')),
             }
         )
     manual_links.sort(key=lambda item: item.get('generated_at', ''), reverse=True)
@@ -700,8 +702,8 @@ def remove_exam_payload(exam_token):
     return exam_sessions.pop(exam_token, None)
 
 
-def build_exam_question_pool(set_name, target_count=60):
-    return QUESTION_REPOSITORY.build_exam_question_pool(set_name, target_count)
+def build_exam_question_pool(set_name, target_count=60, experience_level='associate'):
+    return QUESTION_REPOSITORY.build_exam_question_pool(set_name, target_count, experience_level)
 
 
 def parse_registration_time(value):

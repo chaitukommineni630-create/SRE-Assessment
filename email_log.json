@@ -12,5 +12,19 @@
     "last_status": "manual-generated",
     "delivery_attempts": 0,
     "reminder_sent": false
+  },
+  {
+    "candidate_email": "chaitukommineni630@gmail.com",
+    "candidate_name": "srinivas",
+    "team_name": "ast",
+    "employee_id": "234567",
+    "set_name": "interview_readiness",
+    "message": "Email suppressed or missing SMTP config",
+    "sent_at": "2026-08-17T15:52:39.792940Z",
+    "last_sent_at": "2026-08-17T15:52:39.792940Z",
+    "exam_link": "http://localhost:5000/exam/interview_readiness?registration_id=GKQ8FNxhaf4",
+    "last_status": "suppressed",
+    "delivery_attempts": 0,
+    "reminder_sent": false
   }
 ]

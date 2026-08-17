@@ -5,7 +5,7 @@ import re
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from flask import flash, redirect, render_template, request, url_for
+from flask import flash, redirect, render_template, request, session, url_for
 from flask_mail import Message
 
 
@@ -34,15 +34,37 @@ def register_assessment_routes(app, deps):
         question_files = get_question_sets()
         return render_template("index.html", question_files=question_files)
 
-    @app.route("/exam/<set_name>")
+    @app.route("/exam/<set_name>", methods=["GET", "POST"])
     def exam(set_name):
-        registration_id = request.args.get("registration_id")
+        registration_id = request.args.get("registration_id") or request.form.get("registration_id")
         registration = None
         if registration_id:
             registration = get_registration(registration_id)
             if registration is None or registration.get("set_name") != set_name:
                 flash("Invalid or expired exam link.")
                 return redirect(url_for("index"))
+
+            # Passcode verification gate
+            required_passcode = str(registration.get("passcode", "")).strip()
+            submitted_passcode = (request.args.get("passcode") or request.form.get("passcode") or "").strip()
+            session_key = f"unlocked_{registration_id}"
+
+            if required_passcode:
+                if submitted_passcode and submitted_passcode == required_passcode:
+                    session[session_key] = True
+                if not session.get(session_key):
+                    error_msg = None
+                    if request.method == "POST" or submitted_passcode:
+                        error_msg = "Invalid Security Passcode. Please check your passcode and try again."
+                    return render_template(
+                        "passcode_gate.html",
+                        set_name=set_name,
+                        registration_id=registration_id,
+                        candidate_name=registration.get("candidate_name", ""),
+                        candidate_email=registration.get("candidate_email", ""),
+                        error_msg=error_msg,
+                    )
+
             scheduled_for = parse_registration_time(registration.get("scheduled_for"))
             is_manual = registration.get("manual_link_ready", False)
             if scheduled_for and not is_manual:
@@ -71,7 +93,9 @@ def register_assessment_routes(app, deps):
                         item["exam_started_at"] = registration["exam_started_at"]
                 save_registrations(registrations)
 
-        questions = build_exam_question_pool(set_name, target_count=60)
+        experience_level = registration.get("experience_level", "associate") if registration else "associate"
+        preferred_script_lang = registration.get("preferred_script_lang", "python") if registration else "python"
+        questions = build_exam_question_pool(set_name, target_count=60, experience_level=experience_level)
         if not questions:
             flash("Assessment not found")
             return redirect(url_for("index"))
@@ -83,6 +107,7 @@ def register_assessment_routes(app, deps):
             "questions": questions,
             "created_at": datetime.utcnow().isoformat() + "Z",
             "duration_minutes": (registration or {}).get("duration_minutes", 60),
+            "preferred_script_lang": preferred_script_lang,
         }
         store_exam_payload(exam_token, payload)
 
@@ -94,6 +119,7 @@ def register_assessment_routes(app, deps):
             duration_minutes=payload["duration_minutes"],
             registration_id=registration_id,
             registration=registration,
+            preferred_script_lang=preferred_script_lang,
         )
 
     @app.route("/submit/<set_name>", methods=["POST"])
@@ -191,7 +217,8 @@ def register_assessment_routes(app, deps):
     def register_candidate():
         question_files = get_question_sets()
         if request.method == "POST":
-            set_name = request.form.get("set_name", "").strip()
+            set_name = request.form.get("set_name", "production_support").strip() or "production_support"
+            experience_level = request.form.get("experience_level", "associate").strip()
             candidate_name = request.form.get("candidate_name", "").strip()
             candidate_email = request.form.get("candidate_email", "").strip().lower()
             team_name = request.form.get("team_name", "").strip()
@@ -200,15 +227,15 @@ def register_assessment_routes(app, deps):
             duration_minutes = int(request.form.get("duration_minutes", "60") or 60)
             scheduled_for = normalize_registration_time(scheduled_for)
 
-            if not set_name or set_name not in question_files:
-                flash("Select a valid assessment set")
-                return redirect(url_for("register_candidate"))
             if not candidate_email:
                 flash("Please provide a valid email address")
                 return redirect(url_for("register_candidate"))
             if not scheduled_for:
                 flash("Please select an exam time slot")
                 return redirect(url_for("register_candidate"))
+
+            # Generate 6-digit security access passcode
+            passcode = str(secrets.randbelow(900000) + 100000)
 
             force_rebook = request.form.get("force_rebook", "0") == "1"
             if not force_rebook:
@@ -227,6 +254,7 @@ def register_assessment_routes(app, deps):
                         existing_regs=existing_regs,
                         prefill={
                             "set_name": set_name,
+                            "experience_level": experience_level,
                             "candidate_name": candidate_name,
                             "candidate_email": candidate_email,
                             "team_name": team_name,
@@ -241,12 +269,15 @@ def register_assessment_routes(app, deps):
                 "id": registration_id,
                 "candidate_name": candidate_name or "Unknown",
                 "candidate_email": candidate_email,
+                "passcode": passcode,
                 "team_name": team_name,
                 "employee_id": employee_id,
                 "set_name": set_name,
+                "experience_level": experience_level,
                 "scheduled_for": scheduled_for,
                 "duration_minutes": duration_minutes,
                 "status": "registered",
+                "manual_link_ready": True,
                 "attempt_count": 0,
                 "created_at": datetime.utcnow().isoformat() + "Z",
                 "reminder_sent": False,
@@ -260,18 +291,33 @@ def register_assessment_routes(app, deps):
             }
             registrations = get_registrations()
             registrations.append(registration)
+            immediate_exam_link = build_exam_url(set_name, registration_id)
+            registration["manual_link_ready"] = True
+            registration["manual_link_url"] = immediate_exam_link
             save_registrations(registrations)
 
             send_assessment_email(
                 candidate_email,
                 candidate_name or "Team Member",
                 set_name,
-                note=f"You are registered for the assessment scheduled for {scheduled_for or 'your selected time'}. A reminder and exam link will be sent before your slot.",
+                note=f"You are registered for the assessment. Exam Link: {immediate_exam_link} | Security Access Passcode: {passcode}",
                 team_name=team_name,
                 employee_id=employee_id,
-                include_link=False,
+                exam_url=immediate_exam_link,
+                include_link=True,
             )
-            flash("Registration saved. A confirmation email has been queued.")
-            return redirect(url_for("register_candidate"))
+            flash("Registration saved successfully! Exam link & passcode have been dispatched.")
+            return render_template(
+                "register.html",
+                question_files=question_files,
+                registration_success=True,
+                immediate_exam_link=immediate_exam_link,
+                registered_candidate={
+                    "candidate_name": candidate_name,
+                    "candidate_email": candidate_email,
+                    "set_name": set_name,
+                    "registration_id": registration_id,
+                },
+            )
 
         return render_template("register.html", question_files=question_files)

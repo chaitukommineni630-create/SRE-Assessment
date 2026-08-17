@@ -1,0 +1,1868 @@
+[
+  {
+    "id": 1,
+    "type": "mcq",
+    "question": "In ITIL, what is the primary objective of Incident Management?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "Restore normal service operation as quickly as possible",
+      "Find the root cause of issues",
+      "Approve major changes",
+      "Manage software licenses"
+    ],
+    "answer": "Restore normal service operation as quickly as possible"
+  },
+  {
+    "id": 2,
+    "type": "mcq",
+    "question": "Which of the following describes an SLO (Service Level Objective)?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "An internal target for system reliability, like 99.9% uptime",
+      "A legally binding contract with customers",
+      "A dashboard showing server CPU",
+      "An error code returned by a load balancer"
+    ],
+    "answer": "An internal target for system reliability, like 99.9% uptime"
+  },
+  {
+    "id": 3,
+    "type": "mcq",
+    "question": "What is a 'Runbook' in production support?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "A documented set of procedures to resolve common incidents",
+      "A book of database passwords",
+      "A log of all user activities",
+      "A type of load balancer"
+    ],
+    "answer": "A documented set of procedures to resolve common incidents"
+  },
+  {
+    "id": 4,
+    "type": "mcq",
+    "question": "What happens during a Post-Incident Review (PIR)?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "The team identifies root causes and creates preventive action items in a blameless culture",
+      "The engineer responsible is penalized",
+      "Servers are automatically restarted",
+      "All logs are deleted to save space"
+    ],
+    "answer": "The team identifies root causes and creates preventive action items in a blameless culture"
+  },
+  {
+    "id": 5,
+    "type": "scenario",
+    "question": "A user reports they cannot access the internal portal. Describe your initial triage steps.",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "ping",
+      "nslookup",
+      "curl",
+      "logs",
+      "network",
+      "browser cache",
+      "authentication"
+    ],
+    "min_keyword_matches": 1,
+    "options": "User: 'Portal is down for me'",
+    "answer": null
+  },
+  {
+    "id": 6,
+    "type": "scenario",
+    "question": "An alert fires for 'High CPU Usage > 90% on Web Node 3'. What is your immediate action plan to stabilize the node?",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "top",
+      "htop",
+      "ps",
+      "restart",
+      "kill",
+      "traffic",
+      "load balancer"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 7,
+    "type": "scenario",
+    "question": "A routine change request to update an SSL certificate caused an outage. How do you handle this incident?",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "rollback",
+      "incident",
+      "revert",
+      "communicate",
+      "update",
+      "verify"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 8,
+    "type": "mcq",
+    "question": "What is the difference between an Incident and a Problem?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "An Incident is an unplanned interruption; a Problem is the underlying cause of one or more Incidents",
+      "An Incident is hardware; a Problem is software",
+      "An Incident is planned downtime; a Problem is unplanned",
+      "They are the same"
+    ],
+    "answer": "An Incident is an unplanned interruption; a Problem is the underlying cause of one or more Incidents"
+  },
+  {
+    "id": 9,
+    "type": "mcq",
+    "question": "What is MTTR?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "Mean Time To Recover",
+      "Maximum Time To Repair",
+      "Minimum Time To Respond",
+      "Mean Time To Release"
+    ],
+    "answer": "Mean Time To Recover"
+  },
+  {
+    "id": 10,
+    "type": "scenario",
+    "question": "You receive an escalation that the nightly backup failed. Where do you look first?",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "logs",
+      "disk space",
+      "cron",
+      "permissions",
+      "backup agent"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 11,
+    "type": "mcq",
+    "question": "What is the primary function of a Load Balancer?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "Distribute incoming network traffic across multiple servers",
+      "Store database backups",
+      "Compile application code",
+      "Encrypt network traffic"
+    ],
+    "answer": "Distribute incoming network traffic across multiple servers"
+  },
+  {
+    "id": 12,
+    "type": "mcq",
+    "question": "Which architecture pattern involves breaking down a large application into small, independent services?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "Microservices",
+      "Monolithic",
+      "Mainframe",
+      "Serverless"
+    ],
+    "answer": "Microservices"
+  },
+  {
+    "id": 13,
+    "type": "mcq",
+    "question": "What is the role of an API Gateway?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "Routing, rate limiting, and authentication for incoming API calls",
+      "Running complex SQL queries",
+      "Hosting HTML files",
+      "Managing physical network switches"
+    ],
+    "answer": "Routing, rate limiting, and authentication for incoming API calls"
+  },
+  {
+    "id": 14,
+    "type": "mcq",
+    "question": "In messaging queues like RabbitMQ, what does 'Publish/Subscribe' mean?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "A sender broadcasts messages to multiple receivers asynchronously",
+      "A synchronous database transaction",
+      "A user signing up for an email newsletter",
+      "A way to compile code faster"
+    ],
+    "answer": "A sender broadcasts messages to multiple receivers asynchronously"
+  },
+  {
+    "id": 15,
+    "type": "scenario",
+    "question": "A microservice is repeatedly crashing under load. How does a Circuit Breaker pattern help?",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "resilience",
+      "fail fast",
+      "cascading",
+      "upstream",
+      "timeout"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 16,
+    "type": "mcq",
+    "question": "What is a Dead Letter Queue (DLQ)?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "A queue that stores messages that could not be processed successfully",
+      "A queue for deleted user accounts",
+      "A database table for archived data",
+      "A log file for server errors"
+    ],
+    "answer": "A queue that stores messages that could not be processed successfully"
+  },
+  {
+    "id": 17,
+    "type": "scenario",
+    "question": "You observe that consumer lag in a Kafka topic is increasing steadily. What does this mean and how do you investigate?",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "consumer",
+      "lag",
+      "processing",
+      "offset",
+      "throughput",
+      "scale"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 18,
+    "type": "mcq",
+    "question": "Which HTTP header is commonly used for distributed tracing across microservices?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "X-Correlation-ID / Traceparent",
+      "Content-Type",
+      "User-Agent",
+      "Authorization"
+    ],
+    "answer": "X-Correlation-ID / Traceparent"
+  },
+  {
+    "id": 19,
+    "type": "scenario",
+    "question": "Describe the difference between active-active and active-passive redundancy.",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "load",
+      "standby",
+      "failover",
+      "traffic",
+      "downtime"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 20,
+    "type": "mcq",
+    "question": "What does CDN stand for?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "Content Delivery Network",
+      "Centralized Data Node",
+      "Computed Directory Name",
+      "Cascading Data Network"
+    ],
+    "answer": "Content Delivery Network"
+  },
+  {
+    "id": 21,
+    "type": "mcq",
+    "question": "Which Linux command displays active network connections and listening ports?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "netstat / ss",
+      "ls",
+      "chmod",
+      "top"
+    ],
+    "answer": "netstat / ss"
+  },
+  {
+    "id": 22,
+    "type": "scenario",
+    "question": "A server is unresponsive. You can SSH in, but commands are extremely slow. 'top' shows load average of 50 on a 4-core machine. What next?",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "iostat",
+      "dmesg",
+      "oom",
+      "process",
+      "memory",
+      "cpu",
+      "kill"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 23,
+    "type": "mcq",
+    "question": "What does the 'df -h' command do?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "Shows disk filesystem space usage in human-readable format",
+      "Deletes files recursively",
+      "Downloads files from the internet",
+      "Shows memory usage"
+    ],
+    "answer": "Shows disk filesystem space usage in human-readable format"
+  },
+  {
+    "id": 24,
+    "type": "mcq",
+    "question": "What is the default port for HTTPS?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "443",
+      "80",
+      "22",
+      "8080"
+    ],
+    "answer": "443"
+  },
+  {
+    "id": 25,
+    "type": "scenario",
+    "question": "An application cannot connect to an external API at api.example.com. Walk through your network troubleshooting steps.",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "ping",
+      "telnet",
+      "curl",
+      "dns",
+      "nslookup",
+      "firewall",
+      "proxy"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 26,
+    "type": "mcq",
+    "question": "What does a 502 Bad Gateway error indicate?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "The reverse proxy received an invalid response from the backend server",
+      "The user password was wrong",
+      "The server is out of memory",
+      "The requested file is missing"
+    ],
+    "answer": "The reverse proxy received an invalid response from the backend server"
+  },
+  {
+    "id": 27,
+    "type": "mcq",
+    "question": "Which command measures network latency to a destination address?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "ping",
+      "mkdir",
+      "chown",
+      "grep"
+    ],
+    "answer": "ping"
+  },
+  {
+    "id": 28,
+    "type": "scenario",
+    "question": "Disk space on /var/log is at 100%. How do you safely free up space without crashing running applications?",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "logrotate",
+      "truncate",
+      "du",
+      "rm",
+      "compress",
+      "gzip",
+      "lsof"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 29,
+    "type": "mcq",
+    "question": "What does 'chmod 644' mean?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "Owner: Read/Write, Group: Read, Others: Read",
+      "Full access for everyone",
+      "No access for anyone",
+      "Execute access for owner only"
+    ],
+    "answer": "Owner: Read/Write, Group: Read, Others: Read"
+  },
+  {
+    "id": 30,
+    "type": "scenario",
+    "question": "A user gets a 403 Forbidden error when accessing a web page. What does this mean and where do you look?",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "permissions",
+      "WAF",
+      "ACL",
+      "authentication",
+      "logs",
+      "nginx"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 31,
+    "type": "mcq",
+    "question": "What is the purpose of a database index?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "To speed up data retrieval queries",
+      "To encrypt passwords",
+      "To delete old data",
+      "To backup the database"
+    ],
+    "answer": "To speed up data retrieval queries"
+  },
+  {
+    "id": 32,
+    "type": "scenario",
+    "question": "A developer reports their SQL query is running very slowly. How do you analyze the query performance?",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "EXPLAIN",
+      "execution plan",
+      "index",
+      "scan",
+      "slow query log"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 33,
+    "type": "mcq",
+    "question": "What does ACID stand for in databases?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "Atomicity, Consistency, Isolation, Durability",
+      "Automatic, Cloud, Integrated, Distributed",
+      "Always, Correct, Instant, Delivered",
+      "Application, Cache, Index, Data"
+    ],
+    "answer": "Atomicity, Consistency, Isolation, Durability"
+  },
+  {
+    "id": 34,
+    "type": "scenario",
+    "question": "The application logs show 'Connection Pool Exhausted' errors. What are the potential causes?",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "leak",
+      "timeout",
+      "max connections",
+      "long running",
+      "traffic spike"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 35,
+    "type": "mcq",
+    "question": "What is a Foreign Key?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "A constraint that links a column to the primary key of another table",
+      "A password used for database access",
+      "An index on a text column",
+      "A backup file"
+    ],
+    "answer": "A constraint that links a column to the primary key of another table"
+  },
+  {
+    "id": 36,
+    "type": "scenario",
+    "question": "You need to update 1 million rows in a production database. How do you do this safely without locking the table for too long?",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "batch",
+      "chunk",
+      "transaction",
+      "off-peak",
+      "throttle"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 37,
+    "type": "mcq",
+    "question": "What does a database transaction ROLLBACK do?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "Undoes all changes made within the current transaction",
+      "Backs up the database",
+      "Restarts the database server",
+      "Deletes the table"
+    ],
+    "answer": "Undoes all changes made within the current transaction"
+  },
+  {
+    "id": 38,
+    "type": "mcq",
+    "question": "Which SQL statement is used to filter records?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "WHERE",
+      "ORDER BY",
+      "GROUP BY",
+      "SELECT"
+    ],
+    "answer": "WHERE"
+  },
+  {
+    "id": 39,
+    "type": "scenario",
+    "question": "A deadlock occurs between two application threads. How do you resolve and prevent it?",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "kill",
+      "retry",
+      "order",
+      "locks",
+      "transactions"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 40,
+    "type": "mcq",
+    "question": "What is read replication?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "Copying data to secondary databases to scale out read queries",
+      "Compressing database files",
+      "Encrypting data at rest",
+      "A type of SQL injection"
+    ],
+    "answer": "Copying data to secondary databases to scale out read queries"
+  },
+  {
+    "id": 41,
+    "type": "mcq",
+    "question": "What is a major benefit of Docker containers?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "They package an application and its dependencies for consistent deployment",
+      "They make hardware run faster",
+      "They eliminate the need for databases",
+      "They automatically write code"
+    ],
+    "answer": "They package an application and its dependencies for consistent deployment"
+  },
+  {
+    "id": 42,
+    "type": "mcq",
+    "question": "What does CI/CD stand for?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "Continuous Integration / Continuous Deployment",
+      "Code Inspection / Code Delivery",
+      "Cloud Infrastructure / Cloud Data",
+      "Centralized Information / Centralized Data"
+    ],
+    "answer": "Continuous Integration / Continuous Deployment"
+  },
+  {
+    "id": 43,
+    "type": "scenario",
+    "question": "A deployment pipeline failed at the 'Integration Test' stage. What are your troubleshooting steps?",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "logs",
+      "build",
+      "pipeline",
+      "revert",
+      "test results",
+      "environment"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 44,
+    "type": "mcq",
+    "question": "What is 'Infrastructure as Code' (IaC)?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "Managing and provisioning infrastructure through machine-readable definition files",
+      "Writing code directly on production servers",
+      "A programming language used by network switches",
+      "A type of database"
+    ],
+    "answer": "Managing and provisioning infrastructure through machine-readable definition files"
+  },
+  {
+    "id": 45,
+    "type": "scenario",
+    "question": "Describe how a Blue-Green deployment strategy works and its benefits.",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "zero downtime",
+      "rollback",
+      "traffic switch",
+      "environments",
+      "router"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 46,
+    "type": "mcq",
+    "question": "Which git command is used to download the latest changes from a remote repository?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "git pull",
+      "git commit",
+      "git push",
+      "git init"
+    ],
+    "answer": "git pull"
+  },
+  {
+    "id": 47,
+    "type": "scenario",
+    "question": "A developer accidentally merged broken code into the main branch, causing the build to fail. How do you recover?",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "revert",
+      "reset",
+      "rollback",
+      "pipeline",
+      "hotfix"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 48,
+    "type": "mcq",
+    "question": "What is Kubernetes primarily used for?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "Container orchestration, scaling, and management",
+      "Writing frontend code",
+      "Hosting DNS records",
+      "Creating virtual machines"
+    ],
+    "answer": "Container orchestration, scaling, and management"
+  },
+  {
+    "id": 49,
+    "type": "mcq",
+    "question": "In AWS, what is an EC2 instance?",
+    "difficulty": "associate",
+    "weight": 1,
+    "options": [
+      "A virtual server in the cloud",
+      "A database service",
+      "A load balancer",
+      "A storage bucket"
+    ],
+    "answer": "A virtual server in the cloud"
+  },
+  {
+    "id": 50,
+    "type": "scenario",
+    "question": "An application deployed on Kubernetes is stuck in 'CrashLoopBackOff'. How do you investigate?",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "kubectl logs",
+      "describe pod",
+      "events",
+      "exit code",
+      "liveness probe",
+      "OOMKilled"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 51,
+    "type": "coding",
+    "question": "Write a Python script that reads a file 'server.log' and counts the number of times 'ERROR' appears.",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "open",
+      "read",
+      "count",
+      "ERROR",
+      "with"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Parse log file in Python",
+    "answer": null
+  },
+  {
+    "id": 52,
+    "type": "coding",
+    "question": "Write a shell command or script using 'grep' and 'awk' to extract all IP addresses from an access log file.",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "grep",
+      "awk",
+      "print",
+      "regex",
+      "$1"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Extract IPs from access.log",
+    "answer": null
+  },
+  {
+    "id": 53,
+    "type": "coding",
+    "question": "Write a Python function to send a GET request to 'http://api.internal/health' and return True if status is 200.",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "requests",
+      "get",
+      "status_code",
+      "200",
+      "return"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Healthcheck API",
+    "answer": null
+  },
+  {
+    "id": 54,
+    "type": "coding",
+    "question": "Write a Python script to find all files in a directory larger than 100MB.",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "os.walk",
+      "getsize",
+      "104857600",
+      "print",
+      "path"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Find large files",
+    "answer": null
+  },
+  {
+    "id": 55,
+    "type": "coding",
+    "question": "Write a simple Bash script that restarts a service named 'app-daemon' and logs the timestamp.",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "systemctl",
+      "restart",
+      "date",
+      "echo",
+      ">>",
+      "log"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Restart service script",
+    "answer": null
+  },
+  {
+    "id": 56,
+    "type": "splunk",
+    "question": "Write a Splunk SPL query to find all events containing 'Exception' in the index 'prod_apps'.",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "index=prod_apps",
+      "Exception",
+      "search"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Basic Splunk search",
+    "answer": null
+  },
+  {
+    "id": 57,
+    "type": "splunk",
+    "question": "Write a Splunk SPL query to count the number of 500 errors by host.",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "status=500",
+      "stats",
+      "count",
+      "by",
+      "host"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Splunk count by host",
+    "answer": null
+  },
+  {
+    "id": 58,
+    "type": "splunk",
+    "question": "Write a Splunk SPL query to display the top 10 most visited URLs from access logs.",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "top",
+      "limit=10",
+      "url",
+      "uri"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Splunk top command",
+    "answer": null
+  },
+  {
+    "id": 59,
+    "type": "splunk",
+    "question": "Write a Splunk SPL query to extract a transaction ID using regex from a raw log event.",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "rex",
+      "field=_raw",
+      "transaction_id",
+      "(?i)"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Splunk rex command",
+    "answer": null
+  },
+  {
+    "id": 60,
+    "type": "splunk",
+    "question": "Write a Splunk SPL query to chart the average response time over the last 24 hours in 1-hour intervals.",
+    "difficulty": "associate",
+    "weight": 2,
+    "expected_keywords": [
+      "timechart",
+      "span=1h",
+      "avg",
+      "response_time"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Splunk timechart",
+    "answer": null
+  },
+  {
+    "id": 61,
+    "type": "scenario",
+    "question": "A massive DDOS attack hits your payment gateway. Traffic has spiked 10,000%. Walk through your incident command, mitigation strategy, and communications.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "WAF",
+      "rate limit",
+      "blackhole",
+      "CDN",
+      "scale",
+      "incident commander",
+      "communication"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 62,
+    "type": "mcq",
+    "question": "In a high-throughput distributed system, what is 'Backpressure'?",
+    "difficulty": "senior",
+    "weight": 1,
+    "options": [
+      "A mechanism for a slow downstream system to signal an upstream system to slow down",
+      "A type of database index",
+      "A network routing protocol",
+      "Increasing server CPU voltage"
+    ],
+    "answer": "A mechanism for a slow downstream system to signal an upstream system to slow down"
+  },
+  {
+    "id": 63,
+    "type": "scenario",
+    "question": "You are designing a multi-region active-active deployment for a stateful application. Describe how you handle database replication and split-brain resolution.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "quorum",
+      "replication lag",
+      "consensus",
+      "paxos",
+      "raft",
+      "failover",
+      "conflict resolution"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 64,
+    "type": "mcq",
+    "question": "Which consistency model guarantees that all readers see the same data at the same time, regardless of which node they query?",
+    "difficulty": "senior",
+    "weight": 1,
+    "options": [
+      "Strong Consistency",
+      "Eventual Consistency",
+      "Causal Consistency",
+      "Read-Your-Writes Consistency"
+    ],
+    "answer": "Strong Consistency"
+  },
+  {
+    "id": 65,
+    "type": "scenario",
+    "question": "An Error Budget is depleted for the month. What actions does SRE enforce based on standard SRE principles?",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "freeze",
+      "reliability",
+      "feature",
+      "post-mortem",
+      "prioritize",
+      "SLO"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 66,
+    "type": "mcq",
+    "question": "What is the primary difference between a Service Level Indicator (SLI) and a Service Level Objective (SLO)?",
+    "difficulty": "senior",
+    "weight": 1,
+    "options": [
+      "An SLI is a quantitative measure (e.g. 99.5%); an SLO is a target value for that indicator (e.g. >= 99.9%)",
+      "They are identical",
+      "SLO is for hardware; SLI is for software",
+      "SLI is a contract; SLO is a metric"
+    ],
+    "answer": "An SLI is a quantitative measure (e.g. 99.5%); an SLO is a target value for that indicator (e.g. >= 99.9%)"
+  },
+  {
+    "id": 67,
+    "type": "scenario",
+    "question": "A critical 3rd-party API your system depends on starts responding with 30-second latencies, causing cascading thread pool exhaustion on your servers. How do you mitigate?",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "circuit breaker",
+      "timeout",
+      "degrade",
+      "fail fast",
+      "fallback",
+      "bulkhead"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 68,
+    "type": "mcq",
+    "question": "What is the 'Thundering Herd' problem?",
+    "difficulty": "senior",
+    "weight": 1,
+    "options": [
+      "A sudden spike in concurrent requests that occurs when a heavily requested resource becomes available (e.g. cache expiration)",
+      "A database backup failure",
+      "A type of network attack",
+      "A kernel panic"
+    ],
+    "answer": "A sudden spike in concurrent requests that occurs when a heavily requested resource becomes available (e.g. cache expiration)"
+  },
+  {
+    "id": 69,
+    "type": "scenario",
+    "question": "Design a centralized logging and telemetry architecture for a 500-microservice environment generating 10TB of logs daily.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "ELK",
+      "Splunk",
+      "Kafka",
+      "buffer",
+      "sampling",
+      "retention",
+      "index",
+      "cost"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 70,
+    "type": "mcq",
+    "question": "What is a 'Canary Release'?",
+    "difficulty": "senior",
+    "weight": 1,
+    "options": [
+      "Rolling out a new version to a small percentage of users to validate stability before a full rollout",
+      "Testing code in a lower environment",
+      "A type of load test",
+      "Deleting old servers"
+    ],
+    "answer": "Rolling out a new version to a small percentage of users to validate stability before a full rollout"
+  },
+  {
+    "id": 71,
+    "type": "scenario",
+    "question": "During a major release, database migrations locked the primary 'users' table for 15 minutes, causing a complete platform outage. How do you prevent this in the future?",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "backward compatible",
+      "zero downtime",
+      "online schema change",
+      "pt-online-schema-change",
+      "ghost",
+      "lock wait"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 72,
+    "type": "mcq",
+    "question": "What does 'Idempotent' mean in the context of APIs and background jobs?",
+    "difficulty": "senior",
+    "weight": 1,
+    "options": [
+      "Multiple identical requests have the same effect as a single request",
+      "The request will always fail",
+      "The request is encrypted",
+      "The request requires authentication"
+    ],
+    "answer": "Multiple identical requests have the same effect as a single request"
+  },
+  {
+    "id": 73,
+    "type": "scenario",
+    "question": "Explain the CAP theorem and how it applies to choosing between Cassandra (AP) and PostgreSQL (CP) for a global user profile service.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "consistency",
+      "availability",
+      "partition tolerance",
+      "tradeoff",
+      "eventual consistency"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 74,
+    "type": "mcq",
+    "question": "Which pattern prevents cascading failures by isolating resources into distinct pools?",
+    "difficulty": "senior",
+    "weight": 1,
+    "options": [
+      "Bulkhead Pattern",
+      "Singleton Pattern",
+      "Observer Pattern",
+      "Decorator Pattern"
+    ],
+    "answer": "Bulkhead Pattern"
+  },
+  {
+    "id": 75,
+    "type": "scenario",
+    "question": "A legacy monolith takes 45 minutes to boot. SRE is tasked to reduce this to under 5 minutes to allow auto-scaling. Where do you start?",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "profile",
+      "lazy load",
+      "cache",
+      "initialization",
+      "dependencies",
+      "startup"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 76,
+    "type": "scenario",
+    "question": "A Linux server is dropping network packets under high load. NIC ring buffers and somaxconn limits are suspected. How do you tune the kernel to handle 100k connections?",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "sysctl",
+      "tcp_tw_reuse",
+      "somaxconn",
+      "netstat",
+      "ip link",
+      "ring buffer",
+      "nf_conntrack"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 77,
+    "type": "mcq",
+    "question": "What tool traces system calls and signals in Linux?",
+    "difficulty": "senior",
+    "weight": 1,
+    "options": [
+      "strace",
+      "curl",
+      "ping",
+      "tar"
+    ],
+    "answer": "strace"
+  },
+  {
+    "id": 78,
+    "type": "scenario",
+    "question": "A Java application throws 'java.lang.OutOfMemoryError: Metaspace'. Describe your JVM memory troubleshooting approach.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "metaspace",
+      "classloader",
+      "jmap",
+      "jcmd",
+      "heap dump",
+      "leak",
+      "garbage collection"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 79,
+    "type": "mcq",
+    "question": "Which filesystem type is generally preferred for large-scale database servers on Linux due to performance and journaling?",
+    "difficulty": "senior",
+    "weight": 1,
+    "options": [
+      "XFS / EXT4",
+      "FAT32",
+      "NTFS",
+      "HFS+"
+    ],
+    "answer": "XFS / EXT4"
+  },
+  {
+    "id": 80,
+    "type": "scenario",
+    "question": "A PostgreSQL database exhibits high CPU and I/O wait due to transaction ID wraparound vacuuming. How do you resolve and tune autovacuum?",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "vacuum",
+      "txid",
+      "wraparound",
+      "autovacuum",
+      "freeze",
+      "pg_stat_activity",
+      "maintenance_work_mem"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 81,
+    "type": "mcq",
+    "question": "What does BGP stand for in networking?",
+    "difficulty": "senior",
+    "weight": 1,
+    "options": [
+      "Border Gateway Protocol",
+      "Basic Grid Protocol",
+      "Broadband Gateway Process",
+      "Binary Generic Packet"
+    ],
+    "answer": "Border Gateway Protocol"
+  },
+  {
+    "id": 82,
+    "type": "scenario",
+    "question": "TCP connections are stuck in 'CLOSE_WAIT' state on your API servers, eventually causing the servers to reject new connections. What is the root cause?",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "application bug",
+      "socket",
+      "close",
+      "file descriptor",
+      "leak",
+      "keepalive"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 83,
+    "type": "mcq",
+    "question": "In TLS/SSL handshake, what is the role of the Certificate Authority (CA)?",
+    "difficulty": "senior",
+    "weight": 1,
+    "options": [
+      "To digitally sign and validate the identity of the server",
+      "To encrypt the payload",
+      "To compress the data",
+      "To balance the load"
+    ],
+    "answer": "To digitally sign and validate the identity of the server"
+  },
+  {
+    "id": 84,
+    "type": "scenario",
+    "question": "A slow SQL query uses a full table scan despite an index existing on the column. Why might the query optimizer ignore the index, and how do you fix it?",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "cardinality",
+      "statistics",
+      "analyze",
+      "explain",
+      "data distribution",
+      "function",
+      "cast"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 85,
+    "type": "mcq",
+    "question": "What is the purpose of database connection pooling (e.g., PgBouncer, HikariCP)?",
+    "difficulty": "senior",
+    "weight": 1,
+    "options": [
+      "To maintain a cache of database connections to reuse, reducing connection overhead",
+      "To encrypt database passwords",
+      "To run queries faster",
+      "To compress database backups"
+    ],
+    "answer": "To maintain a cache of database connections to reuse, reducing connection overhead"
+  },
+  {
+    "id": 86,
+    "type": "scenario",
+    "question": "Kafka producer latency has spiked to 500ms. Acks=all is configured. How do you diagnose broker disk vs network vs replication bottlenecks?",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "iostat",
+      "isr",
+      "replication",
+      "acks",
+      "batch.size",
+      "network",
+      "throughput"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 87,
+    "type": "mcq",
+    "question": "What is an Ingress Controller in Kubernetes?",
+    "difficulty": "senior",
+    "weight": 1,
+    "options": [
+      "An API object that manages external access to the services in a cluster, typically HTTP",
+      "A database engine",
+      "A container runtime",
+      "A CI/CD pipeline tool"
+    ],
+    "answer": "An API object that manages external access to the services in a cluster, typically HTTP"
+  },
+  {
+    "id": 88,
+    "type": "scenario",
+    "question": "A microservice deployment in Kubernetes randomly kills pods with 'OOMKilled'. Memory limits are 2GB. However, application metrics show only 500MB used. What is happening?",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "off-heap",
+      "jvm",
+      "native memory",
+      "cgroups",
+      "buffer",
+      "cache",
+      "memory leak"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 89,
+    "type": "mcq",
+    "question": "What does 'SNI' (Server Name Indication) solve in HTTPS?",
+    "difficulty": "senior",
+    "weight": 1,
+    "options": [
+      "Allows multiple secure websites (different certificates) to be served off the same IP address",
+      "Makes encryption 10x faster",
+      "Replaces DNS entirely",
+      "Blocks DDoS attacks"
+    ],
+    "answer": "Allows multiple secure websites (different certificates) to be served off the same IP address"
+  },
+  {
+    "id": 90,
+    "type": "scenario",
+    "question": "An application writes heavily to a network-attached storage (NFS/EFS) causing locking issues and high wait times. How do you re-architect the storage layer?",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "object storage",
+      "S3",
+      "block storage",
+      "EBS",
+      "cache",
+      "async",
+      "iops"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 91,
+    "type": "coding",
+    "question": "Write a Python script that continuously tails a log file, parses out JSON payloads, and alerts if 'latency_ms' exceeds 1000.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "tail",
+      "json.loads",
+      "yield",
+      "generator",
+      "> 1000",
+      "alert"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Real-time log tailing and JSON parsing",
+    "answer": null
+  },
+  {
+    "id": 92,
+    "type": "coding",
+    "question": "Write a Python script to parallelize ping checks to 1000 IP addresses using ThreadPoolExecutor.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "concurrent.futures",
+      "ThreadPoolExecutor",
+      "submit",
+      "ping",
+      "subprocess",
+      "map"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Concurrent network scanning",
+    "answer": null
+  },
+  {
+    "id": 93,
+    "type": "coding",
+    "question": "Write a Python function to query a PostgreSQL database, fetch 1 million rows in chunks, and write them to a CSV efficiently.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "cursor",
+      "fetchmany",
+      "csv.writer",
+      "chunk",
+      "memory"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Memory efficient DB export",
+    "answer": null
+  },
+  {
+    "id": 94,
+    "type": "coding",
+    "question": "Write an advanced Bash script that uses 'find', 'xargs', and 'tar' to compress all log files older than 30 days and then deletes the originals.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "find",
+      "-mtime +30",
+      "xargs",
+      "tar",
+      "-czvf",
+      "--remove-files",
+      "rm"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Log rotation and compression",
+    "answer": null
+  },
+  {
+    "id": 95,
+    "type": "coding",
+    "question": "Write a Python webhook handler in Flask that accepts a Prometheus alert, extracts the instance IP, and runs an SSH command to restart the service.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "Flask",
+      "request.json",
+      "paramiko",
+      "subprocess",
+      "restart",
+      "Prometheus"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Auto-remediation webhook",
+    "answer": null
+  },
+  {
+    "id": 96,
+    "type": "coding",
+    "question": "Write a Python script using the Kubernetes 'client-python' library to list all pods in 'CrashLoopBackOff' and delete them.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "kubernetes.client",
+      "list_namespaced_pod",
+      "status",
+      "CrashLoopBackOff",
+      "delete_namespaced_pod"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Kubernetes API automation",
+    "answer": null
+  },
+  {
+    "id": 97,
+    "type": "coding",
+    "question": "Write a Python generator function to process a 50GB CSV file without loading it entirely into memory.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "def",
+      "yield",
+      "with open",
+      "readline",
+      "csv.reader"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Large file stream processing",
+    "answer": null
+  },
+  {
+    "id": 98,
+    "type": "coding",
+    "question": "Write a Python script that implements an Exponential Backoff retry decorator for network requests.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "def retry",
+      "decorator",
+      "time.sleep",
+      "exception",
+      "backoff",
+      "multiplier"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Resiliency code patterns",
+    "answer": null
+  },
+  {
+    "id": 99,
+    "type": "splunk",
+    "question": "Write a complex Splunk SPL query using 'join' to correlate access logs with application logs based on a common 'trace_id'.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "join",
+      "trace_id",
+      "index=access",
+      "index=app"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Splunk join correlation",
+    "answer": null
+  },
+  {
+    "id": 100,
+    "type": "splunk",
+    "question": "Write a Splunk SPL query to calculate the 95th and 99th percentile response times for an API endpoint.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "perc95",
+      "perc99",
+      "stats",
+      "response_time",
+      "by endpoint"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Splunk percentile statistics",
+    "answer": null
+  },
+  {
+    "id": 101,
+    "type": "splunk",
+    "question": "Write a Splunk SPL query to detect brute-force login attempts (e.g., > 10 failed logins from the same IP within 5 minutes).",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "stats count",
+      "by ip",
+      "where count > 10",
+      "bin _time span=5m",
+      "status=failed"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Security incident detection",
+    "answer": null
+  },
+  {
+    "id": 102,
+    "type": "splunk",
+    "question": "Write a Splunk SPL query using 'transaction' to trace an order from 'CheckoutStarted' to 'PaymentProcessed' and calculate the duration.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "transaction",
+      "order_id",
+      "startswith",
+      "endswith",
+      "duration"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Business transaction tracing",
+    "answer": null
+  },
+  {
+    "id": 103,
+    "type": "splunk",
+    "question": "Write a Splunk SPL query using 'eval' and 'case' to categorize HTTP response codes into 'Success', 'Client Error', and 'Server Error'.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "eval",
+      "case",
+      "status>=200",
+      "status>=400",
+      "status>=500"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Custom field categorization",
+    "answer": null
+  },
+  {
+    "id": 104,
+    "type": "splunk",
+    "question": "Write a Splunk SPL query to compare error rates today against the same day last week.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "timewrap",
+      "earliest=-7d",
+      "compare",
+      "timechart"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Historical comparison",
+    "answer": null
+  },
+  {
+    "id": 105,
+    "type": "splunk",
+    "question": "Write a Splunk SPL query to identify the top 5 longest running database queries from slow query logs.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "sort -",
+      "duration",
+      "limit=5",
+      "table query, duration"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Performance bottleneck identification",
+    "answer": null
+  },
+  {
+    "id": 106,
+    "type": "splunk",
+    "question": "Write a Splunk SPL query to find anomalies in network traffic volume using the 'anomalies' or 'predict' commands.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "predict",
+      "anomalies",
+      "timechart",
+      "bytes"
+    ],
+    "min_keyword_matches": 1,
+    "options": "Machine learning SPL",
+    "answer": null
+  },
+  {
+    "id": 107,
+    "type": "genai_prompt",
+    "question": "Write a detailed prompt for an LLM to generate an Ansible playbook that configures an Nginx reverse proxy with SSL, rate limiting, and Let's Encrypt auto-renewal.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "ansible",
+      "nginx",
+      "ssl",
+      "rate limit",
+      "let's encrypt",
+      "tasks",
+      "handlers"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 108,
+    "type": "genai_prompt",
+    "question": "Write a prompt to instruct an AI to analyze a Java GC (Garbage Collection) log, identify the cause of long pause times, and suggest JVM tuning parameters.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "GC log",
+      "pause time",
+      "jvm tuning",
+      "G1GC",
+      "heap",
+      "analyze"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 109,
+    "type": "genai_prompt",
+    "question": "Write an AI prompt to translate a massive, undocumented 2000-line Perl script into clean, modular Python 3 code with type hints and docstrings.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "perl",
+      "python",
+      "modular",
+      "type hints",
+      "docstrings",
+      "refactor",
+      "translate"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 110,
+    "type": "genai_prompt",
+    "question": "Write an AI prompt to construct an IAM policy in AWS that grants read-only access to S3, but strictly denies access to a bucket named 'financial-data'.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "IAM",
+      "policy",
+      "JSON",
+      "read-only",
+      "S3",
+      "Deny",
+      "financial-data"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 111,
+    "type": "genai_prompt",
+    "question": "Write an AI prompt to design a blameless post-mortem template for a Sev-1 outage, ensuring it captures the timeline, 5-Whys root cause analysis, and action items.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "blameless",
+      "post-mortem",
+      "Sev-1",
+      "timeline",
+      "5-Whys",
+      "action items"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 112,
+    "type": "genai_prompt",
+    "question": "Write an AI prompt to review a Terraform configuration for security vulnerabilities, focusing on open security groups, unencrypted storage, and public buckets.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "terraform",
+      "security",
+      "vulnerabilities",
+      "S3",
+      "security group",
+      "encryption"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 113,
+    "type": "genai_prompt",
+    "question": "Write an AI prompt to generate a synthetic dataset of 10,000 JSON application logs simulating a slow memory leak and eventual OOM crash.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "synthetic data",
+      "JSON logs",
+      "memory leak",
+      "OOM",
+      "simulate",
+      "dataset"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 114,
+    "type": "genai_prompt",
+    "question": "Write an AI prompt to explain the Paxos consensus algorithm to a junior engineer using a simple real-world analogy (e.g., ordering pizza).",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "Paxos",
+      "consensus",
+      "analogy",
+      "explain",
+      "distributed systems"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 115,
+    "type": "genai_prompt",
+    "question": "Write an AI prompt to automatically extract and summarize all critical errors and stack traces from a provided 50MB raw text log file.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "extract",
+      "summarize",
+      "critical errors",
+      "stack trace",
+      "regex",
+      "log file"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 116,
+    "type": "genai_prompt",
+    "question": "Write an AI prompt to guide you through a 'Game Day' disaster recovery simulation for a multi-region database failure.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "Game Day",
+      "disaster recovery",
+      "simulation",
+      "multi-region",
+      "database failure",
+      "RTO",
+      "RPO"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 117,
+    "type": "scenario",
+    "question": "An application heavily relying on WebSockets is experiencing connection drops when deploying via a Blue/Green strategy behind a load balancer. How do you maintain persistent connections?",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "websocket",
+      "drain",
+      "sticky session",
+      "load balancer",
+      "connection draining",
+      "upgrade"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 118,
+    "type": "scenario",
+    "question": "During a high traffic event, your Redis cache reaches 100% memory usage and starts evicting critical session keys due to its LRU policy. How do you mitigate and redesign?",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "eviction",
+      "LRU",
+      "redis",
+      "ttl",
+      "scale",
+      "memory",
+      "cache miss"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 119,
+    "type": "coding",
+    "question": "Write a Python script to interact with the AWS Boto3 API to query all RDS instances and output a warning if any instances do not have Multi-AZ enabled.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "boto3",
+      "rds",
+      "describe_db_instances",
+      "MultiAZ",
+      "warning"
+    ],
+    "min_keyword_matches": 1
+  },
+  {
+    "id": 120,
+    "type": "coding",
+    "question": "Write a generic Bash wrapper script that takes another script as an argument, runs it, captures its exit code, and sends a Slack webhook notification on failure.",
+    "difficulty": "senior",
+    "weight": 2,
+    "expected_keywords": [
+      "$1",
+      "$?",
+      "curl",
+      "webhook",
+      "if",
+      "-ne 0",
+      "exit code"
+    ],
+    "min_keyword_matches": 1
+  }
+]

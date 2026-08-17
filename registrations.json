@@ -90,5 +90,29 @@
     "manual_link_generated_at": "2026-08-13T05:12:38.718860Z",
     "best_percentage": 30.0,
     "best_score": 18
+  },
+  {
+    "id": "GKQ8FNxhaf4",
+    "candidate_name": "srinivas",
+    "candidate_email": "chaitukommineni630@gmail.com",
+    "team_name": "ast",
+    "employee_id": "234567",
+    "set_name": "interview_readiness",
+    "experience_level": "associate",
+    "scheduled_for": "2026-08-17T21:24:00Z",
+    "duration_minutes": 60,
+    "status": "started",
+    "manual_link_ready": true,
+    "attempt_count": 0,
+    "created_at": "2026-08-17T15:52:39.692954Z",
+    "reminder_sent": false,
+    "exam_link_sent": false,
+    "last_notification": "",
+    "exam_started_at": "2026-08-17T15:56:07.812169Z",
+    "last_completed_at": "",
+    "last_score": "",
+    "last_total": "",
+    "last_percentage": "",
+    "manual_link_url": "http://localhost:5000/exam/interview_readiness?registration_id=GKQ8FNxhaf4"
   }
 ]

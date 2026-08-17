@@ -304,6 +304,68 @@ def register_admin_routes(app, deps):
         flash("Manual exam link generated for the registered candidate.")
         return redirect(url_for("dashboard"))
 
+    @app.route("/admin_generate_link", methods=["POST"])
+    @login_required
+    def admin_generate_link():
+        candidate_name = request.form.get("candidate_name", "").strip() or "Candidate"
+        candidate_email = request.form.get("candidate_email", "").strip().lower()
+        experience_level = request.form.get("experience_level", "associate").strip()
+        set_name = "production_support"
+
+        if not candidate_email:
+            flash("Candidate email is required to generate an exam link.")
+            return redirect(url_for("dashboard"))
+
+        import secrets
+        from datetime import datetime
+        passcode = str(secrets.randbelow(900000) + 100000)
+        registration_id = secrets.token_urlsafe(8)
+        scheduled_for = (datetime.utcnow()).strftime("%Y-%m-%dT%H:%M")
+
+        registration = {
+            "id": registration_id,
+            "candidate_name": candidate_name,
+            "candidate_email": candidate_email,
+            "passcode": passcode,
+            "team_name": "Admin Dispatched",
+            "employee_id": "N/A",
+            "set_name": set_name,
+            "experience_level": experience_level,
+            "scheduled_for": scheduled_for,
+            "duration_minutes": 60,
+            "status": "manual_link_ready",
+            "manual_link_ready": True,
+            "attempt_count": 0,
+            "created_at": datetime.utcnow().isoformat() + "Z",
+            "reminder_sent": False,
+            "exam_link_sent": False,
+            "last_notification": "",
+            "exam_started_at": "",
+            "last_completed_at": "",
+            "last_score": "",
+            "last_total": "",
+            "last_percentage": "",
+        }
+        registrations = get_registrations()
+        registrations.append(registration)
+        exam_link = build_exam_url(set_name, registration_id)
+        registration["manual_link_url"] = exam_link
+        save_registrations(registrations)
+
+        send_assessment_email(
+            candidate_email,
+            candidate_name,
+            set_name,
+            note=f"Your admin-generated exam link: {exam_link} | Security Access Passcode: {passcode}",
+            team_name="Admin Dispatched",
+            employee_id="N/A",
+            exam_url=exam_link,
+            include_link=True,
+        )
+
+        flash(f"Exam Link & Passcode ({passcode}) generated for {candidate_name} ({candidate_email})!")
+        return redirect(url_for("dashboard"))
+
     @app.route("/send_reminder", methods=["POST"])
     @login_required
     def send_reminder():

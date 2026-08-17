@@ -1,5 +1,4 @@
 # Track sample runtime artifacts and sample data for this repository.
-# The repo is intentionally kept as a sample repository with these files included.
 .pytest_data/
 
 # Runtime artifacts
@@ -7,3 +6,6 @@
 *.log
 __pycache__/
 *.pyc
+backups/
+email_debug/
+

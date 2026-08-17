@@ -33,7 +33,7 @@ class QuestionRepository:
         with open(file_path, "r", encoding="utf-8") as handle:
             return json.load(handle)
 
-    def build_exam_question_pool(self, set_name: str, target_count: int = 60) -> list[dict[str, Any]]:
+    def build_exam_question_pool(self, set_name: str, target_count: int = 60, experience_level: str = "associate") -> list[dict[str, Any]]:
         questions = self.read_question_set(set_name)
         if questions is None:
             return []
@@ -42,9 +42,21 @@ class QuestionRepository:
         if not base_questions:
             return []
 
+        # Filter or prioritize based on experience level difficulty
+        if experience_level == "senior":
+            matching = [q for q in base_questions if q.get("difficulty") == "senior"]
+            other = [q for q in base_questions if q.get("difficulty") != "senior"]
+        else:
+            matching = [q for q in base_questions if q.get("difficulty") == "associate" or not q.get("difficulty")]
+            other = [q for q in base_questions if q.get("difficulty") == "senior"]
+
+        random.shuffle(matching)
+        random.shuffle(other)
+        ordered_questions = matching + other
+
         pool: list[dict[str, Any]] = []
         while len(pool) < max(1, target_count):
-            pool.extend(copy.deepcopy(base_questions))
+            pool.extend(copy.deepcopy(ordered_questions))
 
         pool = pool[:target_count]
         for index, question in enumerate(pool):
