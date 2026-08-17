@@ -1,0 +1,23 @@
+[
+  {
+    "id": "XQIKaWwUWC8",
+    "candidate_name": "Flow Tester",
+    "candidate_email": "flow.tester@example.com",
+    "team_name": "Platform",
+    "employee_id": "FT-001",
+    "set_name": "sre_technical",
+    "scheduled_for": "2026-08-12T12:20:54Z",
+    "duration_minutes": 60,
+    "status": "started",
+    "attempt_count": 0,
+    "created_at": "2026-08-12T12:16:54.499149Z",
+    "reminder_sent": true,
+    "exam_link_sent": true,
+    "last_notification": "exam_link_sent",
+    "exam_started_at": "2026-08-12T12:16:54.599163Z",
+    "last_completed_at": "",
+    "last_score": "",
+    "last_total": "",
+    "last_percentage": ""
+  }
+]

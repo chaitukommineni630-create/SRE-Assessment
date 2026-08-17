@@ -1,0 +1,151 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Install app dependencies",
+			"type": "shell",
+			"command": "cd /d c:\\Users\\padegapati.reddy\\SRE-Assessment && py -3.12 -m pip install -r requirements.txt",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run full tests",
+			"type": "shell",
+			"command": "cd /d c:\\Users\\padegapati.reddy\\SRE-Assessment && py -3.12 -m pytest -q",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Run Flask app (Local)",
+			"type": "shell",
+			"command": "cd /d c:\\Users\\padegapati.reddy\\SRE-Assessment && set APP_HOST=127.0.0.1 && set APP_PORT=5000 && py -3.12 app.py",
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run Flask app (LAN Internal)",
+			"type": "shell",
+			"command": "cd /d c:\\Users\\padegapati.reddy\\SRE-Assessment && set APP_HOST=0.0.0.0 && set APP_PORT=5000 && set EXTERNAL_BASE_URL=http://10.209.224.254:5000 && py -3.12 app.py",
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run full tests",
+			"type": "shell",
+			"command": "cd /d c:\\Users\\padegapati.reddy\\SRE-Assessment && py -3.12 -m pytest -q",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Run full tests",
+			"type": "shell",
+			"command": "cd /d c:\\Users\\padegapati.reddy\\SRE-Assessment && py -3.12 -m pytest -q",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Run full tests",
+			"type": "shell",
+			"command": "cd /d c:\\Users\\padegapati.reddy\\SRE-Assessment && py -3.12 -m pytest -q",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Run Flask app (Local Stable)",
+			"type": "shell",
+			"command": "cmd",
+			"args": [
+				"/c",
+				"cd /d c:\\Users\\padegapati.reddy\\SRE-Assessment && set APP_HOST=127.0.0.1 && set APP_PORT=5000 && set LOCAL_BASE_URL=http://localhost:5000 && py -3.12 -c \"from app import app; app.run(debug=False, host='127.0.0.1', port=5000)\""
+			],
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run Flask app (Local Stable)",
+			"type": "shell",
+			"command": "cmd",
+			"args": [
+				"/c",
+				"cd /d c:\\Users\\padegapati.reddy\\SRE-Assessment && set APP_HOST=127.0.0.1 && set APP_PORT=5000 && set LOCAL_BASE_URL=http://localhost:5000 && py -3.12 -c \"from app import app; app.run(debug=False, use_reloader=False, host='127.0.0.1', port=5000)\""
+			],
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run Flask app (Local Stable SQLite)",
+			"type": "shell",
+			"command": "cmd",
+			"args": [
+				"/c",
+				"cd /d c:\\Users\\padegapati.reddy\\SRE-Assessment && set APP_HOST=127.0.0.1 && set APP_PORT=5000 && set LOCAL_BASE_URL=http://localhost:5000 && py -3.12 -c \"from app import app; app.run(debug=False, use_reloader=False, host='127.0.0.1', port=5000)\""
+			],
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Check app syntax",
+			"type": "shell",
+			"command": "py -3.12 -c \"import ast, sys; src=open('app.py').read(); ast.parse(src); print('Syntax OK')\"",
+			"group": "test"
+		},
+		{
+			"label": "Run all tests (multi-attempt)",
+			"type": "shell",
+			"command": "py -3.12 -m pytest tests/ -q 2>&1",
+			"group": "test"
+		},
+		{
+			"label": "Run tests final",
+			"type": "shell",
+			"command": "py -3.12 -m pytest tests/ -q 2>&1",
+			"group": "test"
+		},
+		{
+			"label": "Run tests fix manual link",
+			"type": "shell",
+			"command": "py -3.12 -m pytest tests/ -q 2>&1",
+			"group": "test"
+		},
+		{
+			"label": "Inspect live storage",
+			"type": "shell",
+			"command": "py -3.12 -c \"import sqlite3, json, os; db='assessment_data.sqlite3'; con=sqlite3.connect(db); print('registrations', con.execute('select count(*) from registrations').fetchone()[0]); print('email_logs', con.execute('select count(*) from email_logs').fetchone()[0]); print('results', con.execute('select count(*) from results').fetchone()[0]); rows=con.execute('select payload from registrations order by updated_at desc limit 5').fetchall(); print('sample_regs', [json.loads(r[0]).get('candidate_email') for r in rows]); rows=con.execute('select payload from results order by result_timestamp desc limit 5').fetchall(); print('sample_results', [json.loads(r[0]).get('candidate_email') for r in rows])\"",
+			"group": "test"
+		},
+		{
+			"label": "Restore live registrations",
+			"type": "shell",
+			"command": "py -3.12 -c \"import app; data=app.load_registration_recovery_data(); print('recovery_count', len(data)); print('emails', [item.get('candidate_email') for item in data]); app.save_registrations(data) if data else None; print('restored')\"",
+			"group": "test"
+		},
+		{
+			"label": "Restore live registrations real data",
+			"type": "shell",
+			"command": "py -3.12 -c \"import app; data=app.load_registration_recovery_data(); print('recovery_count', len(data)); print('emails', [item.get('candidate_email') for item in data]); app.save_registrations(data) if data else None; print('restored')\"",
+			"group": "test"
+		},
+		{
+			"label": "Verify restored storage",
+			"type": "shell",
+			"command": "py -3.12 -c \"import sqlite3, json; con=sqlite3.connect('assessment_data.sqlite3'); print('registrations', con.execute('select count(*) from registrations').fetchone()[0]); rows=con.execute('select payload from registrations order by updated_at desc').fetchall(); print([json.loads(r[0]).get('candidate_email') for r in rows])\"",
+			"group": "test"
+		},
+		{
+			"label": "Run isolated tests",
+			"type": "shell",
+			"command": "py -3.12 -m pytest tests/ -q 2>&1",
+			"group": "test"
+		}
+	]
+}

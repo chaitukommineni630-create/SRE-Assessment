@@ -1,0 +1,16 @@
+[
+  {
+    "candidate_email": "padegapati.reddy@mphasis.com",
+    "candidate_name": "srinivas",
+    "team_name": "CDMT",
+    "employee_id": "2608156",
+    "set_name": "sre_technical",
+    "message": "Manual exam link generated as email fallback",
+    "sent_at": "2026-08-13T05:12:01.850488Z",
+    "last_sent_at": "2026-08-13T05:12:38.762574Z",
+    "exam_link": "http://localhost:5000/exam/sre_technical?registration_id=l4qdRJ_PqI8",
+    "last_status": "manual-generated",
+    "delivery_attempts": 0,
+    "reminder_sent": false
+  }
+]

@@ -1,21 +1,22 @@
-import copy
 import io
 import json
 import os
-import random
 import re
 import secrets
+import socket
+import sqlite3
 import threading
 import time
-from datetime import datetime, timedelta
+import shutil
+import tempfile
+from datetime import datetime, timedelta, timezone
 from functools import wraps
+from contextlib import contextmanager
 from flask import (
     Flask,
-    flash,
+    has_request_context,
     redirect,
-    render_template,
     request,
-    send_file,
     session,
     url_for,
 )
@@ -23,7 +24,11 @@ from flask_mail import Mail, Message
 from fpdf import FPDF
 from openpyxl import Workbook
 from dotenv import load_dotenv
-from werkzeug.utils import secure_filename
+from src.assessment import validate_question_set_payload
+from src.config import load_mail_settings, resolve_runtime_paths
+from src.repositories import QuestionRepository
+from src.services import build_scored_result
+from src.web.routes import register_admin_routes, register_assessment_routes, register_lifecycle_hooks
 
 load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
 
@@ -33,32 +38,47 @@ app.secret_key = os.environ.get('SECRET_KEY', secrets.token_hex(24))
 ADMIN_USER = os.environ.get('ADMIN_USER', 'admin')
 ADMIN_PASS = os.environ.get('ADMIN_PASS', 'admin123')
 
-UPLOAD_FOLDER = os.path.join(app.root_path, 'question_sets')
-RESULTS_FOLDER = os.path.join(app.root_path, 'results')
-EMAIL_LOG_FILE = os.path.join(app.root_path, 'email_log.json')
+RUNTIME_PATHS = resolve_runtime_paths(app.root_path)
+DATA_ROOT = RUNTIME_PATHS.data_root
+UPLOAD_FOLDER = RUNTIME_PATHS.upload_folder
+RESULTS_FOLDER = RUNTIME_PATHS.results_folder
+EMAIL_LOG_FILE = RUNTIME_PATHS.email_log_file
+REGISTRATIONS_FILE = RUNTIME_PATHS.registrations_file
+APP_STATE_FILE = RUNTIME_PATHS.app_state_file
+BACKUP_FOLDER = RUNTIME_PATHS.backup_folder
+DATABASE_FILE = RUNTIME_PATHS.database_file
 ALLOWED_EXTENSIONS = {'json'}
+QUESTION_REPOSITORY = QuestionRepository(UPLOAD_FOLDER, ALLOWED_EXTENSIONS)
 
-app.config.update(
-    MAIL_SERVER=os.environ.get('MAIL_SERVER', 'smtp.example.com'),
-    MAIL_PORT=int(os.environ.get('MAIL_PORT', '587')),
-    MAIL_USE_TLS=os.environ.get('MAIL_USE_TLS', 'True').lower() in ('true', '1', 'yes'),
-    MAIL_USE_SSL=os.environ.get('MAIL_USE_SSL', 'False').lower() in ('true', '1', 'yes'),
-    MAIL_USERNAME=os.environ.get('MAIL_USERNAME', ''),
-    MAIL_PASSWORD=os.environ.get('MAIL_PASSWORD', ''),
-    MAIL_DEFAULT_SENDER=os.environ.get('MAIL_DEFAULT_SENDER', 'noreply@example.com'),
-    MAIL_SUPPRESS_SEND=os.environ.get('MAIL_SUPPRESS_SEND', 'False').lower() in ('true', '1', 'yes'),
-)
+app.config.update(load_mail_settings())
 mail = Mail(app)
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+os.makedirs(DATA_ROOT, exist_ok=True)
 os.makedirs(RESULTS_FOLDER, exist_ok=True)
+os.makedirs(BACKUP_FOLDER, exist_ok=True)
+if not os.path.exists(EMAIL_LOG_FILE):
+    with open(EMAIL_LOG_FILE, 'w', encoding='utf-8') as f:
+        json.dump([], f)
+if not os.path.exists(REGISTRATIONS_FILE):
+    with open(REGISTRATIONS_FILE, 'w', encoding='utf-8') as f:
+        json.dump([], f)
+if not os.path.exists(APP_STATE_FILE):
+    with open(APP_STATE_FILE, 'w', encoding='utf-8') as f:
+        json.dump({'boot_count': 0, 'last_boot_at': ''}, f)
+
+# Ensure the email log exists if the file was removed between imports/tests.
 if not os.path.exists(EMAIL_LOG_FILE):
     with open(EMAIL_LOG_FILE, 'w', encoding='utf-8') as f:
         json.dump([], f)
 
 
+exam_sessions = {}
+STORAGE_LOCK = threading.RLock()
+
+
 def allowed_file(filename):
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+    return QUESTION_REPOSITORY.allowed_file(filename)
 
 
 def load_json_file(path):
@@ -67,44 +87,563 @@ def load_json_file(path):
 
 
 def save_json_file(path, data):
-    with open(path, 'w', encoding='utf-8') as f:
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    temp_fd, temp_path = tempfile.mkstemp(prefix=f'{os.path.basename(path)}.', suffix='.tmp', dir=directory or None)
+    with os.fdopen(temp_fd, 'w', encoding='utf-8') as f:
         json.dump(data, f, indent=2)
+    os.replace(temp_path, path)
 
 
-def get_question_sets():
-    return sorted(
+def backup_json_file(path, prefix):
+    if not os.path.exists(path):
+        return None
+    timestamp = datetime.utcnow().strftime('%Y%m%d_%H%M%S_%f')
+    backup_path = os.path.join(BACKUP_FOLDER, f'{prefix}_{timestamp}.json')
+    shutil.copy2(path, backup_path)
+    return backup_path
+
+
+def restore_latest_backup(target_path, prefix):
+    backups = [
+        os.path.join(BACKUP_FOLDER, filename)
+        for filename in os.listdir(BACKUP_FOLDER)
+        if filename.startswith(prefix) and filename.endswith('.json')
+    ]
+    if not backups:
+        return False
+    latest_backup = max(backups, key=os.path.getmtime)
+    shutil.copy2(latest_backup, target_path)
+    return True
+
+
+def load_latest_backup_data(prefix, expect_type=list, require_non_empty=True):
+    backups = sorted(
         [
-            os.path.splitext(f)[0]
-            for f in os.listdir(UPLOAD_FOLDER)
-            if allowed_file(f)
+            os.path.join(BACKUP_FOLDER, filename)
+            for filename in os.listdir(BACKUP_FOLDER)
+            if filename.startswith(prefix) and filename.endswith('.json')
+        ],
+        key=os.path.getmtime,
+        reverse=True,
+    )
+    for backup_path in backups:
+        try:
+            data = load_json_file(backup_path)
+        except Exception:
+            continue
+        if expect_type is dict and isinstance(data, dict):
+            if require_non_empty and not data:
+                continue
+            return data
+        if expect_type is list and isinstance(data, list):
+            if require_non_empty and not data:
+                continue
+            return data
+    return expect_type()
+
+
+def load_registration_recovery_data():
+    def has_real_users(records):
+        emails = [str(item.get('candidate_email', '')).lower() for item in records if isinstance(item, dict)]
+        return any(email and not email.endswith('@example.com') and not email.endswith('@test.com') for email in emails)
+
+    snapshot_candidates = []
+    if os.path.exists(REGISTRATIONS_FILE):
+        try:
+            snapshot = load_json_file(REGISTRATIONS_FILE)
+            if isinstance(snapshot, list) and snapshot:
+                snapshot_candidates = snapshot
+        except Exception:
+            pass
+
+    preferred_backups = []
+    fallback_backups = []
+    for filename in os.listdir(BACKUP_FOLDER):
+        if not filename.startswith('registrations') or not filename.endswith('.json'):
+            continue
+        backup_path = os.path.join(BACKUP_FOLDER, filename)
+        try:
+            records = load_json_file(backup_path)
+        except Exception:
+            continue
+        if not isinstance(records, list) or not records:
+            continue
+        has_real_user = has_real_users(records)
+        bucket = preferred_backups if has_real_user else fallback_backups
+        bucket.append((os.path.getmtime(backup_path), records))
+
+    if snapshot_candidates and has_real_users(snapshot_candidates):
+        return snapshot_candidates
+    if preferred_backups:
+        preferred_backups.sort(key=lambda item: item[0], reverse=True)
+        return preferred_backups[0][1]
+    if snapshot_candidates:
+        return snapshot_candidates
+    if fallback_backups:
+        fallback_backups.sort(key=lambda item: item[0], reverse=True)
+        return fallback_backups[0][1]
+    return []
+
+
+def restore_registrations_if_empty():
+    recovery_data = load_registration_recovery_data()
+    if not recovery_data:
+        return False
+    save_registrations(recovery_data)
+    return True
+
+
+def make_email_log_key(candidate_email, set_name):
+    return f'{(candidate_email or "").strip().lower()}::{(set_name or "").strip()}'
+
+
+def make_result_key(result):
+    return '::'.join(
+        [
+            str(result.get('candidate_email', '')).strip().lower(),
+            str(result.get('set_name', '')).strip(),
+            str(result.get('timestamp', '')).strip(),
+            str(result.get('registration_id', '')).strip(),
         ]
     )
 
 
+def get_db_connection():
+    connection = sqlite3.connect(DATABASE_FILE, timeout=30)
+    connection.row_factory = sqlite3.Row
+    connection.execute('PRAGMA journal_mode=WAL')
+    connection.execute('PRAGMA synchronous=NORMAL')
+    return connection
+
+
+def initialize_persistent_store():
+    with STORAGE_LOCK:
+        with get_db_connection() as connection:
+            connection.executescript(
+                '''
+                CREATE TABLE IF NOT EXISTS app_state (
+                    state_key TEXT PRIMARY KEY,
+                    state_value TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS registrations (
+                    registration_id TEXT PRIMARY KEY,
+                    payload TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS email_logs (
+                    log_key TEXT PRIMARY KEY,
+                    candidate_email TEXT NOT NULL,
+                    set_name TEXT NOT NULL,
+                    payload TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS results (
+                    result_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    result_key TEXT UNIQUE NOT NULL,
+                    candidate_email TEXT NOT NULL,
+                    set_name TEXT NOT NULL,
+                    result_timestamp TEXT NOT NULL,
+                    payload TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                '''
+            )
+
+            app_state_count = connection.execute('SELECT COUNT(*) FROM app_state').fetchone()[0]
+            if app_state_count == 0 and os.path.exists(APP_STATE_FILE):
+                try:
+                    connection.execute(
+                        'INSERT INTO app_state (state_key, state_value) VALUES (?, ?)',
+                        ('app_state', json.dumps(load_json_file(APP_STATE_FILE))),
+                    )
+                except Exception:
+                    pass
+
+            registration_count = connection.execute('SELECT COUNT(*) FROM registrations').fetchone()[0]
+            if registration_count == 0:
+                recovery_registrations = load_registration_recovery_data()
+                try:
+                    for registration in recovery_registrations:
+                        connection.execute(
+                            'INSERT OR REPLACE INTO registrations (registration_id, payload, updated_at) VALUES (?, ?, ?)',
+                            (
+                                str(registration.get('id', secrets.token_urlsafe(8))),
+                                json.dumps(registration),
+                                registration.get('created_at', datetime.utcnow().isoformat() + 'Z'),
+                            ),
+                        )
+                    if recovery_registrations:
+                        export_table_snapshot(REGISTRATIONS_FILE, recovery_registrations, None)
+                except Exception:
+                    pass
+
+            email_log_count = connection.execute('SELECT COUNT(*) FROM email_logs').fetchone()[0]
+            if email_log_count == 0 and os.path.exists(EMAIL_LOG_FILE):
+                try:
+                    for log in load_json_file(EMAIL_LOG_FILE):
+                        connection.execute(
+                            'INSERT OR REPLACE INTO email_logs (log_key, candidate_email, set_name, payload, updated_at) VALUES (?, ?, ?, ?, ?)',
+                            (
+                                make_email_log_key(log.get('candidate_email', ''), log.get('set_name', '')),
+                                log.get('candidate_email', ''),
+                                log.get('set_name', ''),
+                                json.dumps(log),
+                                log.get('last_sent_at', log.get('sent_at', datetime.utcnow().isoformat() + 'Z')),
+                            ),
+                        )
+                except Exception:
+                    pass
+
+            for filename in os.listdir(RESULTS_FOLDER):
+                if not filename.endswith('.json'):
+                    continue
+                file_path = os.path.join(RESULTS_FOLDER, filename)
+                try:
+                    result = load_json_file(file_path)
+                    connection.execute(
+                        '''
+                        INSERT OR IGNORE INTO results (result_key, candidate_email, set_name, result_timestamp, payload, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        ''',
+                        (
+                            make_result_key(result),
+                            result.get('candidate_email', ''),
+                            result.get('set_name', ''),
+                            result.get('timestamp', ''),
+                            json.dumps(result),
+                            result.get('timestamp', datetime.utcnow().isoformat() + 'Z'),
+                        ),
+                    )
+                except Exception:
+                    continue
+
+
+def export_table_snapshot(file_path, data, backup_prefix=None):
+    save_json_file(file_path, data)
+    if backup_prefix:
+        backup_json_file(file_path, backup_prefix)
+
+
+def persist_result(result):
+    safe_email = sanitize_filename(result.get('candidate_email', 'unknown@example.com'))
+    filename = f"{safe_email}_{result.get('set_name', 'assessment')}_{int(datetime.utcnow().timestamp())}.json"
+    file_path = os.path.join(RESULTS_FOLDER, filename)
+    with STORAGE_LOCK:
+        with get_db_connection() as connection:
+            connection.execute(
+                '''
+                INSERT OR IGNORE INTO results (result_key, candidate_email, set_name, result_timestamp, payload, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ''',
+                (
+                    make_result_key(result),
+                    result.get('candidate_email', ''),
+                    result.get('set_name', ''),
+                    result.get('timestamp', ''),
+                    json.dumps(result),
+                    result.get('timestamp', datetime.utcnow().isoformat() + 'Z'),
+                ),
+            )
+    save_json_file(file_path, result)
+    return file_path
+
+
+def reset_persistent_storage():
+    with STORAGE_LOCK:
+        with get_db_connection() as connection:
+            connection.execute('DELETE FROM registrations')
+            connection.execute('DELETE FROM email_logs')
+            connection.execute('DELETE FROM results')
+            connection.execute('DELETE FROM app_state')
+    export_table_snapshot(EMAIL_LOG_FILE, [], None)
+    export_table_snapshot(REGISTRATIONS_FILE, [], 'registrations')
+    save_app_state({'boot_count': 1, 'last_boot_at': ''})
+    for filename in os.listdir(RESULTS_FOLDER):
+        if filename.endswith('.json'):
+            os.remove(os.path.join(RESULTS_FOLDER, filename))
+
+
+initialize_persistent_store()
+
+
+def get_app_state():
+    with STORAGE_LOCK:
+        with get_db_connection() as connection:
+            row = connection.execute('SELECT state_value FROM app_state WHERE state_key = ?', ('app_state',)).fetchone()
+    if row is None:
+        state = {'boot_count': 0, 'last_boot_at': ''}
+        save_app_state(state)
+        return state
+    state = json.loads(row['state_value'])
+    if not isinstance(state, dict):
+        state = {'boot_count': 0, 'last_boot_at': ''}
+    state.setdefault('boot_count', 0)
+    state.setdefault('last_boot_at', '')
+    export_table_snapshot(APP_STATE_FILE, state, None)
+    return state
+
+
+def save_app_state(state):
+    with STORAGE_LOCK:
+        with get_db_connection() as connection:
+            connection.execute(
+                'INSERT OR REPLACE INTO app_state (state_key, state_value) VALUES (?, ?)',
+                ('app_state', json.dumps(state)),
+            )
+    export_table_snapshot(APP_STATE_FILE, state, 'app_state')
+
+
+def record_app_boot():
+    state = get_app_state()
+    state['boot_count'] = int(state.get('boot_count', 0) or 0) + 1
+    state['last_boot_at'] = datetime.utcnow().isoformat() + 'Z'
+    save_app_state(state)
+    return state
+
+
+def get_question_sets():
+    return QUESTION_REPOSITORY.list_question_sets()
+
+
 def read_question_set(set_name):
-    file_path = os.path.join(UPLOAD_FOLDER, f'{set_name}.json')
-    if not os.path.exists(file_path):
-        return None
-    return load_json_file(file_path)
+    return QUESTION_REPOSITORY.read_question_set(set_name)
 
 
 def get_all_results():
+    with STORAGE_LOCK:
+        with get_db_connection() as connection:
+            rows = connection.execute(
+                'SELECT payload FROM results ORDER BY result_timestamp DESC, result_id DESC'
+            ).fetchall()
     results = []
-    for filename in os.listdir(RESULTS_FOLDER):
-        if filename.endswith('.json'):
-            try:
-                results.append(load_json_file(os.path.join(RESULTS_FOLDER, filename)))
-            except Exception:
-                continue
-    return sorted(results, key=lambda item: item.get('timestamp', ''), reverse=True)
+    for row in rows:
+        try:
+            results.append(json.loads(row['payload']))
+        except Exception:
+            continue
+    return results
+
+
+def get_results_for_candidate(candidate_email, set_name=None):
+    """Return all results for a given email, optionally filtered by set_name."""
+    with STORAGE_LOCK:
+        with get_db_connection() as connection:
+            if set_name:
+                rows = connection.execute(
+                    'SELECT payload FROM results WHERE candidate_email=? AND set_name=? ORDER BY result_timestamp ASC',
+                    (candidate_email.lower(), set_name),
+                ).fetchall()
+            else:
+                rows = connection.execute(
+                    'SELECT payload FROM results WHERE candidate_email=? ORDER BY result_timestamp ASC',
+                    (candidate_email.lower(),),
+                ).fetchall()
+    results = []
+    for row in rows:
+        try:
+            results.append(json.loads(row['payload']))
+        except Exception:
+            continue
+    return results
+
+
+def enrich_results_with_stats(results):
+    """Add attempt_number and is_best fields to a list of results."""
+    # Build per (email, set_name) groups to compute attempt numbers and best score
+    from collections import defaultdict
+    groups = defaultdict(list)  # key -> list of result indices
+    for i, r in enumerate(results):
+        key = (r.get('candidate_email', '').lower(), r.get('set_name', ''))
+        groups[key].append(i)
+    enriched = [dict(r) for r in results]
+    for key, indices in groups.items():
+        # Sort by timestamp to assign attempt numbers
+        sorted_indices = sorted(indices, key=lambda i: enriched[i].get('timestamp', ''))
+        best_idx = max(sorted_indices, key=lambda i: enriched[i].get('percentage', 0))
+        for rank, i in enumerate(sorted_indices, 1):
+            enriched[i]['attempt_number'] = enriched[i].get('attempt_number', rank)
+            enriched[i]['is_best'] = (i == best_idx)
+    return enriched
 
 
 def get_email_logs():
-    return load_json_file(EMAIL_LOG_FILE)
+    with STORAGE_LOCK:
+        with get_db_connection() as connection:
+            rows = connection.execute(
+                'SELECT payload FROM email_logs ORDER BY updated_at ASC, log_key ASC'
+            ).fetchall()
+    logs = []
+    for row in rows:
+        try:
+            logs.append(json.loads(row['payload']))
+        except Exception:
+            continue
+    export_table_snapshot(EMAIL_LOG_FILE, logs, None)
+    return logs
 
 
 def save_email_logs(logs):
-    save_json_file(EMAIL_LOG_FILE, logs)
+    with STORAGE_LOCK:
+        with get_db_connection() as connection:
+            connection.execute('DELETE FROM email_logs')
+            for log in logs:
+                connection.execute(
+                    'INSERT OR REPLACE INTO email_logs (log_key, candidate_email, set_name, payload, updated_at) VALUES (?, ?, ?, ?, ?)',
+                    (
+                        make_email_log_key(log.get('candidate_email', ''), log.get('set_name', '')),
+                        log.get('candidate_email', ''),
+                        log.get('set_name', ''),
+                        json.dumps(log),
+                        log.get('last_sent_at', log.get('sent_at', datetime.utcnow().isoformat() + 'Z')),
+                    ),
+                )
+    export_table_snapshot(EMAIL_LOG_FILE, logs, None)
+
+
+def get_registrations():
+    with STORAGE_LOCK:
+        with get_db_connection() as connection:
+            rows = connection.execute(
+                'SELECT payload FROM registrations ORDER BY rowid ASC'
+            ).fetchall()
+    if not rows and restore_registrations_if_empty():
+        with STORAGE_LOCK:
+            with get_db_connection() as connection:
+                rows = connection.execute(
+                    'SELECT payload FROM registrations ORDER BY rowid ASC'
+                ).fetchall()
+    registrations = []
+    for row in rows:
+        try:
+            registrations.append(json.loads(row['payload']))
+        except Exception:
+            continue
+    export_table_snapshot(REGISTRATIONS_FILE, registrations, None)
+    return registrations
+
+
+def save_registrations(registrations):
+    with STORAGE_LOCK:
+        with get_db_connection() as connection:
+            connection.execute('DELETE FROM registrations')
+            for registration in registrations:
+                connection.execute(
+                    'INSERT OR REPLACE INTO registrations (registration_id, payload, updated_at) VALUES (?, ?, ?)',
+                    (
+                        str(registration.get('id', secrets.token_urlsafe(8))),
+                        json.dumps(registration),
+                        registration.get('last_completed_at')
+                        or registration.get('manual_link_generated_at')
+                        or registration.get('exam_started_at')
+                        or registration.get('created_at')
+                        or datetime.utcnow().isoformat() + 'Z',
+                    ),
+                )
+    export_table_snapshot(REGISTRATIONS_FILE, registrations, 'registrations')
+
+
+def get_registration(registration_id):
+    for registration in get_registrations():
+        if str(registration.get('id')) == str(registration_id):
+            return registration
+    return None
+
+
+def find_registration_by_email_and_set(candidate_email, set_name):
+    candidate_email = (candidate_email or '').strip().lower()
+    set_name = (set_name or '').strip()
+    if not candidate_email or not set_name:
+        return None
+    for registration in get_registrations():
+        if registration.get('candidate_email', '').strip().lower() == candidate_email and registration.get('set_name') == set_name:
+            return registration
+    return None
+
+
+def update_registration(registration_id, callback):
+    registrations = get_registrations()
+    for registration in registrations:
+        if str(registration.get('id')) == str(registration_id):
+            callback(registration)
+            save_registrations(registrations)
+            return registration
+    return None
+
+
+def save_manual_exam_link(registration=None, candidate_email='', candidate_name='', set_name=''):
+    if registration is None:
+        registration = find_registration_by_email_and_set(candidate_email, set_name)
+
+    if registration and not set_name:
+        set_name = registration.get('set_name', '')
+
+    registration_id = registration.get('id') if registration else None
+    exam_link = build_exam_url(set_name, registration_id)
+
+    if registration:
+        registration['manual_link_ready'] = True
+        registration['manual_link_url'] = exam_link
+        registration['manual_link_generated_at'] = datetime.utcnow().isoformat() + 'Z'
+        if registration.get('status') not in {'completed', 'started'}:
+            registration['status'] = 'manual_link_ready'
+        registrations = get_registrations()
+        for item in registrations:
+            if str(item.get('id')) == str(registration_id):
+                item.update(registration)
+                break
+        save_registrations(registrations)
+
+    record_email_log(
+        candidate_email or (registration or {}).get('candidate_email', ''),
+        candidate_name or (registration or {}).get('candidate_name', ''),
+        set_name or (registration or {}).get('set_name', ''),
+        team_name=(registration or {}).get('team_name', ''),
+        employee_id=(registration or {}).get('employee_id', ''),
+        exam_link=exam_link,
+        message='Manual exam link generated as email fallback',
+        last_status='manual-generated',
+        delivery_attempts=0,
+    )
+    return exam_link
+
+
+def get_manual_exam_links():
+    manual_links = []
+    seen = set()
+    for registration in get_registrations():
+        if not registration.get('manual_link_ready'):
+            continue
+        link = build_exam_url(registration.get('set_name', ''), registration.get('id'))
+        key = (registration.get('candidate_email', '').strip().lower(), registration.get('set_name', ''), link)
+        if key in seen:
+            continue
+        seen.add(key)
+        manual_links.append(
+            {
+                'name': registration.get('candidate_name', ''),
+                'email': registration.get('candidate_email', ''),
+                'link': link,
+                'generated_at': registration.get('manual_link_generated_at', ''),
+            }
+        )
+    manual_links.sort(key=lambda item: item.get('generated_at', ''), reverse=True)
+    return manual_links
+
+
+def build_search_blob(record, fields):
+    return ' '.join(str(record.get(field, '') or '').strip().lower() for field in fields)
+
+
+def filter_records(records, query, fields):
+    normalized_query = (query or '').strip().lower()
+    if not normalized_query:
+        return records
+    return [record for record in records if normalized_query in build_search_blob(record, fields)]
 
 
 def sanitize_filename(value):
@@ -121,8 +660,135 @@ def login_required(view):
     return wrapped_view
 
 
-def build_exam_url(set_name):
-    return url_for('exam', set_name=set_name, _external=True)
+def build_exam_url(set_name, registration_id=None):
+    base_host = os.environ.get('LINK_BASE_URL', '').strip() or os.environ.get('LOCAL_BASE_URL', '').strip()
+    if registration_id:
+        path = url_for('exam', set_name=set_name, registration_id=registration_id)
+    else:
+        path = url_for('exam', set_name=set_name)
+
+    if base_host:
+        return f"{base_host.rstrip('/')}{path}"
+
+    if has_request_context() and request.host_url:
+        host_url = request.host_url.rstrip('/')
+        if 'localhost' in host_url or '127.0.0.1' in host_url:
+            return f'{host_url}{path}'
+
+    bind_port = os.environ.get('APP_PORT', '5000').strip() or '5000'
+    return f'http://localhost:{bind_port}{path}'
+
+
+def get_local_ip():
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(('8.8.8.8', 80))
+            return sock.getsockname()[0]
+    except Exception:
+        return '127.0.0.1'
+
+
+def get_exam_payload(exam_token):
+    return exam_sessions.get(exam_token)
+
+
+def store_exam_payload(exam_token, payload):
+    exam_sessions[exam_token] = payload
+
+
+def remove_exam_payload(exam_token):
+    return exam_sessions.pop(exam_token, None)
+
+
+def build_exam_question_pool(set_name, target_count=60):
+    return QUESTION_REPOSITORY.build_exam_question_pool(set_name, target_count)
+
+
+def parse_registration_time(value):
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
+        if parsed.tzinfo is None:
+            return parsed.replace(tzinfo=timezone.utc)
+        return parsed
+    except ValueError:
+        return None
+
+
+def normalize_registration_time(value):
+    if not value:
+        return ''
+    parsed = parse_registration_time(value)
+    if parsed is None:
+        return value
+    return parsed.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z')
+
+
+def process_registration_notifications():
+    now = datetime.now(timezone.utc)
+    registrations = get_registrations()
+    updated = False
+    for registration in registrations:
+        if registration.get('status') in {'completed', 'started'}:
+            continue
+        scheduled_for = parse_registration_time(registration.get('scheduled_for'))
+        if not scheduled_for:
+            continue
+        delta = scheduled_for - now
+        if delta <= timedelta(minutes=0):
+            continue
+        if delta <= timedelta(minutes=5) and not registration.get('exam_link_sent'):
+            exam_url = build_exam_url(registration.get('set_name'), registration.get('id'))
+            send_assessment_email(
+                registration.get('candidate_email'),
+                registration.get('candidate_name'),
+                registration.get('set_name'),
+                note='Your exam is starting soon. Please open the link now.',
+                team_name=registration.get('team_name', ''),
+                employee_id=registration.get('employee_id', ''),
+                exam_url=exam_url,
+            )
+            registration['exam_link_sent'] = True
+            registration['status'] = 'exam_link_sent'
+            registration['last_notification'] = 'exam_link_sent'
+            updated = True
+        elif delta <= timedelta(minutes=30) and not registration.get('reminder_sent'):
+            exam_url = build_exam_url(registration.get('set_name'), registration.get('id'))
+            send_assessment_email(
+                registration.get('candidate_email'),
+                registration.get('candidate_name'),
+                registration.get('set_name'),
+                note='Reminder: your exam is scheduled soon. Please be ready.',
+                team_name=registration.get('team_name', ''),
+                employee_id=registration.get('employee_id', ''),
+                exam_url=exam_url,
+            )
+            registration['reminder_sent'] = True
+            registration['status'] = 'reminder_sent'
+            registration['last_notification'] = 'reminder_sent'
+            updated = True
+    if updated:
+        save_registrations(registrations)
+
+
+def start_registration_monitor(interval_seconds=60):
+    if getattr(app, '_registration_monitor_thread_started', False):
+        return
+
+    def worker():
+        app._registration_scheduler_status = 'started'
+        while True:
+            try:
+                process_registration_notifications()
+            except Exception:
+                pass
+            time.sleep(interval_seconds)
+
+    thread = threading.Thread(target=worker, daemon=True)
+    thread.start()
+    app._registration_monitor_thread_started = True
+    app._registration_scheduler_status = 'scheduled'
 
 
 def attempt_exists(email):
@@ -149,6 +815,47 @@ def has_smtp_config():
     return bool(app.config['MAIL_USERNAME'] and app.config['MAIL_PASSWORD'] and not app.config.get('MAIL_SUPPRESS_SEND', False))
 
 
+def is_placeholder_smtp_host(host):
+    return not host or host.lower().startswith('smtp.example.com') or host.lower().endswith('.example.com')
+
+
+def build_smtp_profiles():
+    profiles = []
+    primary = {
+        'MAIL_SERVER': app.config.get('MAIL_SERVER', ''),
+        'MAIL_PORT': int(app.config.get('MAIL_PORT', 587)),
+        'MAIL_USE_TLS': bool(app.config.get('MAIL_USE_TLS', True)),
+        'MAIL_USE_SSL': bool(app.config.get('MAIL_USE_SSL', False)),
+    }
+    profiles.append(primary)
+
+    outlook_profile = {
+        'MAIL_SERVER': 'smtp-mail.outlook.com',
+        'MAIL_PORT': 587,
+        'MAIL_USE_TLS': True,
+        'MAIL_USE_SSL': False,
+    }
+    if outlook_profile not in profiles and has_smtp_config():
+        profiles.append(outlook_profile)
+
+    return profiles
+
+
+@contextmanager
+def temporary_mail_profile(profile):
+    original = {
+        'MAIL_SERVER': app.config.get('MAIL_SERVER'),
+        'MAIL_PORT': app.config.get('MAIL_PORT'),
+        'MAIL_USE_TLS': app.config.get('MAIL_USE_TLS'),
+        'MAIL_USE_SSL': app.config.get('MAIL_USE_SSL'),
+    }
+    try:
+        app.config.update(profile)
+        yield
+    finally:
+        app.config.update(original)
+
+
 def save_debug_email(candidate_email, set_name, subject, body, note, team_name='', employee_id='', status='suppressed'):
     debug_email_dir = os.path.join(app.root_path, 'email_debug')
     os.makedirs(debug_email_dir, exist_ok=True)
@@ -171,17 +878,25 @@ def save_debug_email(candidate_email, set_name, subject, body, note, team_name='
 
 def send_message_with_retries(message, max_retries=2, delay_seconds=2):
     last_error = None
-    for attempt in range(1, max_retries + 2):
-        try:
-            mail.send(message)
-            return True, attempt, None
-        except Exception as exc:
-            last_error = str(exc)
-            if attempt <= max_retries:
-                time.sleep(delay_seconds)
-            else:
-                break
-    return False, max_retries + 1, last_error
+    profiles = build_smtp_profiles() if has_smtp_config() else []
+    if not profiles:
+        return False, 0, 'SMTP credentials are not configured'
+
+    attempt = 0
+    for profile in profiles:
+        with temporary_mail_profile(profile):
+            for _ in range(1, max_retries + 2):
+                attempt += 1
+                try:
+                    mail.send(message)
+                    return True, attempt, None
+                except Exception as exc:
+                    last_error = str(exc)
+                    if attempt % (max_retries + 1) != 0:
+                        time.sleep(delay_seconds)
+                        continue
+                    break
+    return False, attempt or (max_retries + 1), last_error
 
 
 def generate_result_pdf(result):
@@ -220,6 +935,7 @@ def create_result_excel_bytes(results):
         'Timestamp',
         'Candidate Name',
         'Candidate Email',
+        'Registration ID',
         'Team Name',
         'Employee ID',
         'Assessment',
@@ -227,6 +943,7 @@ def create_result_excel_bytes(results):
         'Total',
         'Percentage',
         'Level',
+        'Duration Minutes',
         'Cheat Events',
     ]
     sheet.append(headers)
@@ -236,6 +953,7 @@ def create_result_excel_bytes(results):
                 result.get('timestamp', ''),
                 result.get('candidate_name', ''),
                 result.get('candidate_email', ''),
+                result.get('registration_id', ''),
                 result.get('team_name', ''),
                 result.get('employee_id', ''),
                 result.get('set_name', ''),
@@ -243,6 +961,7 @@ def create_result_excel_bytes(results):
                 result.get('total', 0),
                 result.get('percentage', 0),
                 result.get('level', ''),
+                result.get('duration_minutes', 60),
                 result.get('cheat_count', 0),
             ]
         )
@@ -396,17 +1115,18 @@ def schedule_daily_admin_summary():
     app._scheduler_status = 'scheduled'
 
 
-def send_assessment_email(candidate_email, candidate_name, set_name, note='', team_name='', employee_id=''):
+def send_assessment_email(candidate_email, candidate_name, set_name, note='', team_name='', employee_id='', exam_url=None, include_link=True):
     if not candidate_email:
         raise ValueError('Missing recipient email')
-    exam_url = build_exam_url(set_name)
+    exam_url = exam_url or build_exam_url(set_name)
     subject = f'SRE Assessment: {set_name.replace("_", " ").title()}'
     body = (
         f'Hello {candidate_name or "Team Member"},\n\n'
         f'You have been invited to complete the SRE assessment.\n'
-        f'Assessment link: {exam_url}\n\n'
-        'Please complete the exam on the device you received this message on. Avoid switching tabs, copying text, or opening new windows during the assessment.\n'
     )
+    if include_link:
+        body += f'Assessment link: {exam_url}\n\n'
+    body += 'Please complete the exam on the device you received this message on.\n'
     if note:
         body += f'\nNote from the administrator: {note}\n'
     body += '\nThank you.\n'
@@ -423,7 +1143,7 @@ def send_assessment_email(candidate_email, candidate_name, set_name, note='', te
             set_name,
             team_name=team_name,
             employee_id=employee_id,
-            exam_link=exam_url,
+            exam_link=exam_url if include_link else '',
             message='Email suppressed or missing SMTP config',
             last_status='suppressed',
             delivery_attempts=0,
@@ -440,7 +1160,7 @@ def send_assessment_email(candidate_email, candidate_name, set_name, note='', te
         set_name,
         team_name=team_name,
         employee_id=employee_id,
-        exam_link=exam_url,
+        exam_link=exam_url if include_link else '',
         message=note if sent else f'Email failed: {error}',
         last_status=last_status,
         delivery_attempts=attempts,
@@ -448,395 +1168,79 @@ def send_assessment_email(candidate_email, candidate_name, set_name, note='', te
     return sent
 
 
-@app.route('/')
-def index():
-    question_files = get_question_sets()
-    return render_template('index.html', question_files=question_files)
+register_lifecycle_hooks(app, process_registration_notifications)
+
+register_assessment_routes(
+    app,
+    {
+        'get_question_sets': get_question_sets,
+        'get_registration': get_registration,
+        'parse_registration_time': parse_registration_time,
+        'build_exam_url': build_exam_url,
+        'get_registrations': get_registrations,
+        'save_registrations': save_registrations,
+        'build_exam_question_pool': build_exam_question_pool,
+        'store_exam_payload': store_exam_payload,
+        'remove_exam_payload': remove_exam_payload,
+        'build_scored_result': build_scored_result,
+        'get_results_for_candidate': get_results_for_candidate,
+        'sanitize_filename': sanitize_filename,
+        'persist_result': persist_result,
+        'has_smtp_config': has_smtp_config,
+        'generate_result_pdf': generate_result_pdf,
+        'send_message_with_retries': send_message_with_retries,
+        'normalize_registration_time': normalize_registration_time,
+        'send_assessment_email': send_assessment_email,
+    },
+)
+
+register_admin_routes(
+    app,
+    {
+        'ADMIN_USER': ADMIN_USER,
+        'ADMIN_PASS': ADMIN_PASS,
+        'login_required': login_required,
+        'process_registration_notifications': process_registration_notifications,
+        'get_all_results': get_all_results,
+        'enrich_results_with_stats': enrich_results_with_stats,
+        'get_pending_email_logs': get_pending_email_logs,
+        'get_registrations': get_registrations,
+        'get_email_logs': get_email_logs,
+        'filter_records': filter_records,
+        'get_manual_exam_links': get_manual_exam_links,
+        'get_app_state': get_app_state,
+        'has_smtp_config': has_smtp_config,
+        'get_admin_email': get_admin_email,
+        'send_admin_daily_summary': send_admin_daily_summary,
+        'send_pending_followup_emails': send_pending_followup_emails,
+        'get_results_for_candidate': get_results_for_candidate,
+        'get_question_sets': get_question_sets,
+        'allowed_file': allowed_file,
+        'load_json_file': load_json_file,
+        'validate_question_set_payload': validate_question_set_payload,
+        'UPLOAD_FOLDER': UPLOAD_FOLDER,
+        'save_manual_exam_link': save_manual_exam_link,
+        'get_registration': get_registration,
+        'send_assessment_email': send_assessment_email,
+        'save_email_logs': save_email_logs,
+        'get_local_ip': get_local_ip,
+        'io': io,
+    },
+)
 
 
-@app.route('/login', methods=['GET', 'POST'])
-def login():
-    if request.method == 'POST':
-        username = request.form.get('username')
-        password = request.form.get('password')
-        if username == ADMIN_USER and password == ADMIN_PASS:
-            session['admin_logged_in'] = True
-            flash('Admin login successful')
-            return redirect(url_for('dashboard'))
-        flash('Invalid credentials')
-
-    return render_template('login.html')
-
-
-@app.route('/logout')
-def logout():
-    session.pop('admin_logged_in', None)
-    flash('Logged out')
-    return redirect(url_for('index'))
-
-
-@app.route('/dashboard')
-@login_required
-def dashboard():
-    email_filter = request.args.get('email', '').strip().lower()
-    attempts = get_all_results()
-    if email_filter:
-        attempts = [
-            attempt
-            for attempt in attempts
-            if email_filter in attempt.get('candidate_email', '').lower()
-            or email_filter in attempt.get('candidate_name', '').lower()
-            or email_filter in attempt.get('team_name', '').lower()
-            or email_filter in attempt.get('employee_id', '').lower()
-        ]
-    pending_candidates = get_pending_email_logs()
-    stats = {
-        'total_attempts': len(attempts),
-        'avg_percentage': round(sum(attempt.get('percentage', 0) for attempt in attempts) / max(1, len(attempts)), 2),
-        'pending_reminders': len(pending_candidates),
-    }
-    email_logs = get_email_logs()[-10:][::-1]
-    smtp_status = 'Configured' if has_smtp_config() else 'Not configured'
-    scheduler_status = getattr(app, '_scheduler_status', 'Not started')
-    return render_template(
-        'dashboard.html',
-        stats=stats,
-        attempts=attempts,
-        pending_candidates=pending_candidates,
-        email_logs=email_logs,
-        smtp_status=smtp_status,
-        scheduler_status=scheduler_status,
-    )
-
-
-@app.route('/send_summary_now', methods=['POST'])
-@login_required
-def send_summary_now():
-    if not has_smtp_config() or not get_admin_email():
-        flash('Cannot send summary: SMTP or admin email not configured.')
-        return redirect(url_for('dashboard'))
-    send_admin_daily_summary()
-    flash('Daily summary email sent to admin now.')
-    return redirect(url_for('dashboard'))
-
-
-@app.route('/notification_logs')
-@login_required
-def notification_logs():
-    logs = get_email_logs()
-    return render_template('notification_logs.html', logs=logs)
-
-
-@app.route('/results')
-@login_required
-def results():
-    attempts = get_all_results()
-    return render_template('results.html', attempts=attempts)
-
-
-@app.route('/pending')
-@login_required
-def pending():
-    filter_query = request.args.get('filter', '').strip().lower()
-    pending_candidates = get_pending_email_logs()
-    if filter_query:
-        pending_candidates = [
-            entry
-            for entry in pending_candidates
-            if filter_query in entry.get('candidate_email', '').lower()
-            or filter_query in entry.get('candidate_name', '').lower()
-            or filter_query in entry.get('team_name', '').lower()
-            or filter_query in entry.get('employee_id', '').lower()
-            or filter_query in entry.get('set_name', '').lower()
-        ]
-    return render_template('pending.html', pending=pending_candidates)
-
-
-@app.route('/upload', methods=['GET', 'POST'])
-@login_required
-def upload_question_set():
-    if request.method == 'POST':
-        file = request.files.get('file')
-        if not file or not file.filename:
-            flash('Select a JSON file to upload')
-            return redirect(request.url)
-
-        filename = secure_filename(file.filename)
-        if not allowed_file(filename):
-            flash('Only JSON uploads are allowed')
-            return redirect(request.url)
-
-        file.save(os.path.join(UPLOAD_FOLDER, filename))
-        flash(f'Uploaded question set {filename}')
-        return redirect(url_for('dashboard'))
-
-    return render_template('upload.html')
-
-
-@app.route('/send_links', methods=['GET', 'POST'])
-@login_required
-def send_links():
-    question_files = get_question_sets()
-    if request.method == 'POST':
-        set_name = request.form.get('set_name')
-        raw_contacts = request.form.get('contacts', '')
-        note = request.form.get('note', '').strip()
-        contacts = []
-
-        for line in raw_contacts.splitlines():
-            if not line.strip():
-                continue
-            emails = re.findall(r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}', line)
-            if not emails:
-                continue
-            name = ''
-            team_name = ''
-            employee_id = ''
-            parts = [value.strip() for value in line.split(',') if value.strip()]
-            if len(parts) >= 2 and '@' in parts[-1]:
-                email = parts[-1]
-                if len(parts) >= 3:
-                    employee_id = parts[-2]
-                if len(parts) >= 4:
-                    team_name = parts[-3]
-                if len(parts) >= 5:
-                    name = parts[-4]
-                else:
-                    name = ' '.join(parts[:-1])
-            else:
-                email = emails[0]
-            contacts.append({'name': name, 'email': email, 'team_name': team_name, 'employee_id': employee_id})
-
-        if not set_name or set_name not in question_files:
-            flash('Select a valid assessment set')
-            return redirect(request.url)
-
-        successes = 0
-        debug_saves = 0
-        failures = 0
-        failure_details = []
-        for candidate in contacts:
-            try:
-                sent = send_assessment_email(
-                    candidate['email'],
-                    candidate['name'],
-                    set_name,
-                    note,
-                    team_name=candidate['team_name'],
-                    employee_id=candidate['employee_id'],
-                )
-                if sent:
-                    successes += 1
-                else:
-                    debug_saves += 1
-            except Exception as exc:
-                failures += 1
-                failure_details.append(f"{candidate['email']}: {exc}")
-
-        message = f'Sent {successes} exam link emails. {debug_saves} debug-saved emails. {failures} failures.'
-        if failure_details:
-            message += ' ' + '; '.join(failure_details[:3])
-        if debug_saves > 0:
-            message += ' Check email_debug directory for saved payloads.'
-        flash(message)
-        return redirect(url_for('dashboard'))
-
-    return render_template('send_links.html', question_files=question_files)
-
-
-@app.route('/send_reminder', methods=['POST'])
-@login_required
-def send_reminder():
-    candidate_email = request.form.get('candidate_email', '').strip()
-    logs = get_email_logs()
-    target = next((entry for entry in logs if entry['candidate_email'] == candidate_email), None)
-    if not target:
-        flash('No scheduled assessment found for that email')
-        return redirect(url_for('dashboard'))
-
-    try:
-        sent = send_assessment_email(candidate_email, target.get('candidate_name', ''), target['set_name'], note='Reminder: please complete your assessment.')
-        logs = get_email_logs()
-        for entry in logs:
-            if entry['candidate_email'] == candidate_email and entry['set_name'] == target['set_name']:
-                entry['reminder_sent'] = True
-        save_email_logs(logs)
-        if sent:
-            flash('Reminder email sent')
-        else:
-            flash('Reminder saved to email_debug payloads because SMTP is not configured.')
-    except Exception as exc:
-        flash(f'Failed to send reminder email. {exc}')
-
-    return redirect(url_for('dashboard'))
-
-
-@app.route('/send_followup', methods=['POST'])
-@login_required
-def send_followup():
-    successes, debug_saves, failures = send_pending_followup_emails()
-    message = f'Follow-up emails: {successes} sent, {debug_saves} debug-saved, {failures} failed.'
-    if debug_saves > 0:
-        message += ' Review email_debug for unsent payloads.'
-    flash(message)
-    return redirect(url_for('dashboard'))
-
-
-@app.route('/exam/<set_name>')
-def exam(set_name):
-    questions = read_question_set(set_name)
-    if questions is None:
-        flash('Assessment not found')
-        return redirect(url_for('index'))
-
-    served_questions = []
-    for question in questions:
-        question_copy = copy.deepcopy(question)
-        if isinstance(question_copy.get('options'), list):
-            random.shuffle(question_copy['options'])
-        served_questions.append(question_copy)
-
-    random.shuffle(served_questions)
-    exam_token = secrets.token_urlsafe(16)
-    exam_state = session.get('exam_state', {})
-    exam_state[exam_token] = {'set_name': set_name, 'questions': served_questions}
-    session['exam_state'] = exam_state
-
-    return render_template('new_exam.html', questions=served_questions, set_name=set_name, exam_token=exam_token)
-
-
-@app.route('/submit/<set_name>', methods=['POST'])
-def submit_exam(set_name):
-    exam_token = request.form.get('exam_token', '')
-    exam_state = session.get('exam_state', {})
-    exam_payload = exam_state.pop(exam_token, None)
-    session['exam_state'] = exam_state
-
-    if exam_payload is None or exam_payload.get('set_name') != set_name:
-        flash('Exam session expired or invalid. Please refresh and try again.')
-        return redirect(url_for('exam', set_name=set_name))
-
-    questions = exam_payload['questions']
-    candidate_name = request.form.get('candidate_name', '').strip() or 'Unknown'
-    candidate_email = request.form.get('candidate_email', '').strip().lower() or 'unknown@example.com'
-    team_name = request.form.get('team_name', '').strip()
-    employee_id = request.form.get('employee_id', '').strip()
-    responses_data = request.form.get('responses_data', '{}')
-    try:
-        answer_map = json.loads(responses_data)
-    except json.JSONDecodeError:
-        answer_map = {}
-
-    answers = {}
-    score = 0
-
-    for q in questions:
-        qid = str(q.get('id'))
-        answer = answer_map.get(qid, '')
-        answers[qid] = answer
-        if q.get('answer') and answer.strip().lower() == q['answer'].strip().lower():
-            score += 1
-
-    cheat_count = int(request.form.get('cheat_count', '0') or 0)
-    percentage = round((score / len(questions)) * 100, 2) if questions else 0
-    level = 'Beginner'
-    if percentage >= 80:
-        level = 'Advanced'
-    elif percentage >= 60:
-        level = 'Intermediate'
-
-    result = {
-        'timestamp': datetime.utcnow().isoformat() + 'Z',
-        'candidate_name': candidate_name,
-        'candidate_email': candidate_email,
-        'team_name': team_name,
-        'employee_id': employee_id,
-        'set_name': set_name,
-        'score': score,
-        'total': len(questions),
-        'percentage': percentage,
-        'level': level,
-        'cheat_count': cheat_count,
-        'answers': answers,
-    }
-
-    safe_email = sanitize_filename(candidate_email)
-    filename = f'{safe_email}_{set_name}_{int(datetime.utcnow().timestamp())}.json'
-    save_json_file(os.path.join(RESULTS_FOLDER, filename), result)
-
-    # Send result PDF and summary to candidate if SMTP is available
-    if has_smtp_config():
-        pdf_bytes = generate_result_pdf(result)
-        pdf_name = f'result_{safe_email}_{set_name}.pdf'
-        notes = 'Your assessment has been completed. Attached is your score summary.'
-        candidate_msg = Message(
-            subject=f'SRE Assessment Results: {set_name.replace("_", " ").title()}',
-            recipients=[candidate_email],
-            body=(
-                f'Hello {candidate_name},\n\n'
-                f'Your assessment for {set_name.replace("_", " ").title()} is complete.\n'
-                f'Score: {result["score"]}/{result["total"]} ({result["percentage"]}%)\n\n'
-                'Please find your detailed result attached as a PDF.\n\n'
-                'Thank you.\n'
-            ),
-        )
-        candidate_msg.attach(pdf_name, 'application/pdf', pdf_bytes)
-        send_message_with_retries(candidate_msg)
-
-    # Notify admin daily via background thread scheduler if SMTP configured
-    if has_smtp_config() and get_admin_email():
-        schedule_daily_admin_summary()
-
-    return render_template('result.html', result=result)
-
-
-@app.route('/download_excel')
-@login_required
-def download_excel():
-    workbook = Workbook()
-    sheet = workbook.active
-    sheet.title = 'Assessment Results'
-    headers = [
-        'Timestamp',
-        'Candidate Name',
-        'Candidate Email',
-        'Team Name',
-        'Employee ID',
-        'Assessment',
-        'Score',
-        'Total',
-        'Percentage',
-        'Level',
-        'Cheat Events',
-    ]
-    sheet.append(headers)
-    for result in get_all_results():
-        sheet.append(
-            [
-                result.get('timestamp', ''),
-                result.get('candidate_name', ''),
-                result.get('candidate_email', ''),
-                result.get('team_name', ''),
-                result.get('employee_id', ''),
-                result.get('set_name', ''),
-                result.get('score', 0),
-                result.get('total', 0),
-                result.get('percentage', 0),
-                result.get('level', ''),
-                result.get('cheat_count', 0),
-            ]
-        )
-
-    output = io.BytesIO()
-    workbook.save(output)
-    output.seek(0)
-    return send_file(
-        output,
-        download_name='assessment_report.xlsx',
-        as_attachment=True,
-        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    )
+start_registration_monitor()
+record_app_boot()
 
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    bind_host = os.environ.get('APP_HOST', '0.0.0.0')
+    bind_port = int(os.environ.get('APP_PORT', '5000'))
+    if not os.environ.get('LOCAL_BASE_URL'):
+        os.environ['LOCAL_BASE_URL'] = f'http://localhost:{bind_port}'
+        print(f"Local exam link base URL: {os.environ['LOCAL_BASE_URL']}")
+    if not os.environ.get('EXTERNAL_BASE_URL'):
+        local_ip = get_local_ip()
+        os.environ['EXTERNAL_BASE_URL'] = f'http://{local_ip}:{bind_port}'
+        print(f"Shareable base URL: {os.environ['EXTERNAL_BASE_URL']}")
+    app.run(debug=True, host=bind_host, port=bind_port)

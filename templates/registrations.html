@@ -1,0 +1,61 @@
+{% extends 'layout.html' %}
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1>Registered Candidates</h1>
+      <p class="text-muted">Track registrations, scheduled times, reminder status, and exam attempts.</p>
+    </div>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">Back to Dashboard</a>
+  </div>
+  <div class="alert alert-info">
+    For any registered candidate, click <strong>Generate Manual Link</strong> in the last column to create and copy a shareable exam URL.
+  </div>
+  <form class="form-inline search-panel mb-3" method="GET" action="{{ url_for('registrations') }}">
+    <input type="text" name="search" class="form-control mr-2" placeholder="Search name, email, employee, team, status, assessment" value="{{ search_query or '' }}">
+    <button type="submit" class="btn btn-secondary mr-2">Search</button>
+    <a href="{{ url_for('registrations') }}" class="btn btn-outline-light">Reset</a>
+  </form>
+  <div class="table-responsive">
+    <table class="table table-hover table-bordered">
+      <thead class="thead-dark">
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Team</th>
+          <th>Employee ID</th>
+          <th>Assessment</th>
+          <th>Scheduled For</th>
+          <th>Status</th>
+          <th>Attempts</th>
+          <th>Reminder</th>
+          <th>Link Sent</th>
+          <th>Last Result</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for registration in registrations %}
+          <tr>
+            <td>{{ registration.candidate_name }}</td>
+            <td>{{ registration.candidate_email }}</td>
+            <td>{{ registration.team_name or '-' }}</td>
+            <td>{{ registration.employee_id or '-' }}</td>
+            <td>{{ registration.set_name }}</td>
+            <td>{{ registration.scheduled_for or '-' }}</td>
+            <td>{{ registration.status }}</td>
+            <td>{{ registration.attempt_count }}</td>
+            <td>{{ 'Yes' if registration.reminder_sent else 'No' }}</td>
+            <td>{{ 'Yes' if registration.exam_link_sent else 'No' }}</td>
+            <td>{% if registration.last_score != '' %}{{ registration.last_score }}/{{ registration.last_total }} ({{ registration.last_percentage }}%){% else %}-{% endif %}</td>
+            <td>
+              <form method="POST" action="{{ url_for('generate_manual_link') }}" class="mb-0">
+                <input type="hidden" name="registration_id" value="{{ registration.id }}">
+                <button type="submit" class="btn btn-sm btn-outline-primary">Generate Manual Link</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

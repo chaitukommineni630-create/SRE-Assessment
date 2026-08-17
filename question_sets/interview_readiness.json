@@ -1,0 +1,153 @@
+[
+  {
+    "id": "mcq-1",
+    "type": "mcq",
+    "question": "What is the primary purpose of an SLO?",
+    "options": [
+      "Define a measurable reliability target",
+      "Track team attendance",
+      "Replace incident response",
+      "Eliminate error budgets"
+    ],
+    "answer": "Define a measurable reliability target",
+    "weight": 1
+  },
+  {
+    "id": "mcq-2",
+    "type": "mcq",
+    "question": "Which metric best represents customer impact during an outage?",
+    "options": [
+      "Error rate and request failure percentage",
+      "Number of team meetings",
+      "Repository stars",
+      "Keyboard shortcuts used"
+    ],
+    "answer": "Error rate and request failure percentage",
+    "weight": 1
+  },
+  {
+    "id": "scenario-1",
+    "type": "scenario",
+    "question": "Production API latency has doubled after a rollout. Describe your first response plan in 5-8 steps.",
+    "expected_keywords": [
+      "rollback",
+      "incident commander",
+      "customer impact",
+      "communication",
+      "timeline",
+      "logs",
+      "metrics"
+    ],
+    "min_keyword_matches": 3,
+    "weight": 3
+  },
+  {
+    "id": "scenario-2",
+    "type": "production_support",
+    "question": "A database failover succeeded, but the application keeps serving stale reads. Explain your triage plan.",
+    "expected_keywords": [
+      "read replica",
+      "connection pool",
+      "cache invalidation",
+      "consistency",
+      "runbook",
+      "verification"
+    ],
+    "min_keyword_matches": 3,
+    "weight": 3
+  },
+  {
+    "id": "coding-1",
+    "type": "coding",
+    "question": "Write a Python function that retries a callable with exponential backoff and jitter for up to 4 attempts.",
+    "expected_keywords": [
+      "def",
+      "for",
+      "try",
+      "except",
+      "sleep",
+      "random",
+      "backoff"
+    ],
+    "min_keyword_matches": 4,
+    "weight": 4
+  },
+  {
+    "id": "splunk-1",
+    "type": "splunk",
+    "question": "Write a Splunk query to show top 10 endpoints with highest 5xx error count in the last 30 minutes.",
+    "expected_keywords": [
+      "index=",
+      "status",
+      "5",
+      "stats",
+      "count",
+      "by",
+      "endpoint",
+      "sort"
+    ],
+    "min_keyword_matches": 4,
+    "weight": 4
+  },
+  {
+    "id": "splunk-2",
+    "type": "splunk",
+    "question": "Write a Splunk query to compare p95 latency across two services minute-by-minute.",
+    "expected_keywords": [
+      "timechart",
+      "perc95",
+      "latency",
+      "by",
+      "service",
+      "span=1m"
+    ],
+    "min_keyword_matches": 3,
+    "weight": 3
+  },
+  {
+    "id": "genai-1",
+    "type": "genai_prompt",
+    "question": "Draft a prompt that asks an AI assistant to produce an RCA from incident artifacts without exposing customer PII.",
+    "expected_keywords": [
+      "context",
+      "constraints",
+      "pii",
+      "timeline",
+      "root cause",
+      "actions",
+      "verification"
+    ],
+    "min_keyword_matches": 4,
+    "weight": 3
+  },
+  {
+    "id": "genai-2",
+    "type": "genai_prompt",
+    "question": "Draft a prompt for generating a rollback checklist with explicit approval and validation gates.",
+    "expected_keywords": [
+      "rollback",
+      "approval",
+      "validation",
+      "pre-check",
+      "post-check",
+      "risk"
+    ],
+    "min_keyword_matches": 3,
+    "weight": 3
+  },
+  {
+    "id": "prod-1",
+    "type": "production_support",
+    "question": "A CPU saturation alert fired on one node. Describe how you decide whether to scale, tune, or fail over.",
+    "expected_keywords": [
+      "threshold",
+      "baseline",
+      "capacity",
+      "autoscaling",
+      "failover",
+      "bottleneck"
+    ],
+    "min_keyword_matches": 3,
+    "weight": 3
+  }
+]

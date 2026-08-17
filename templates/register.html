@@ -1,0 +1,95 @@
+{% extends 'layout.html' %}
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="hero-panel mb-4">
+        <h1 class="h3 mb-2">Register Candidate</h1>
+        <p class="text-muted mb-0">Register candidates and schedule assessments.</p>
+      </div>
+
+      {% if already_registered %}
+      <div class="card border-warning mb-4 shadow-sm">
+        <div class="card-body">
+          <h5 class="text-warning"><i class="fas fa-exclamation-triangle mr-2"></i>Already Registered</h5>
+          <p class="mb-2">This candidate (<strong>{{ prefill.candidate_email }}</strong>) already has an active registration for <strong>{{ prefill.set_name.replace('_', ' ').title() }}</strong>:</p>
+          <div class="table-responsive mb-3">
+            <table class="table table-sm table-bordered">
+              <thead><tr><th>Slot</th><th>Status</th><th>Attempts</th></tr></thead>
+              <tbody>
+                {% for r in existing_regs %}
+                <tr>
+                  <td>{{ r.scheduled_for }}</td>
+                  <td><span class="badge badge-info">{{ r.status }}</span></td>
+                  <td>{{ r.attempt_count or 0 }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <p class="text-muted">Do you want to <strong>book an additional exam slot</strong> for this candidate?</p>
+          <form method="POST">
+            <input type="hidden" name="force_rebook" value="1">
+            <input type="hidden" name="set_name" value="{{ prefill.set_name }}">
+            <input type="hidden" name="candidate_name" value="{{ prefill.candidate_name }}">
+            <input type="hidden" name="candidate_email" value="{{ prefill.candidate_email }}">
+            <input type="hidden" name="team_name" value="{{ prefill.team_name }}">
+            <input type="hidden" name="employee_id" value="{{ prefill.employee_id }}">
+            <input type="hidden" name="scheduled_for" value="{{ prefill.scheduled_for }}">
+            <input type="hidden" name="duration_minutes" value="{{ prefill.duration_minutes }}">
+            <button class="btn btn-warning mr-2" type="submit">Yes, Book Another Slot</button>
+            <a href="{{ url_for('register_candidate') }}" class="btn btn-outline-light">Cancel</a>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <p class="text-muted">Enter candidate details and assign an exam slot.</p>
+          <form method="POST">
+            <input type="hidden" name="force_rebook" value="0">
+            <div class="form-group">
+              <label for="set_name">Assessment Set</label>
+              <select class="form-control" id="set_name" name="set_name" required>
+                {% for file in question_files %}
+                  <option value="{{ file }}" {% if prefill and prefill.set_name == file %}selected{% endif %}>{{ file.replace('_', ' ').title() }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-row">
+              <div class="form-group col-md-6">
+                <label for="candidate_name">Candidate Name</label>
+                <input class="form-control" id="candidate_name" name="candidate_name" value="{{ prefill.candidate_name if prefill else '' }}" required>
+              </div>
+              <div class="form-group col-md-6">
+                <label for="candidate_email">Candidate Email</label>
+                <input class="form-control" id="candidate_email" name="candidate_email" type="email" value="{{ prefill.candidate_email if prefill else '' }}" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group col-md-6">
+                <label for="team_name">Team Name</label>
+                <input class="form-control" id="team_name" name="team_name" value="{{ prefill.team_name if prefill else '' }}">
+              </div>
+              <div class="form-group col-md-6">
+                <label for="employee_id">Employee No</label>
+                <input class="form-control" id="employee_id" name="employee_id" value="{{ prefill.employee_id if prefill else '' }}">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group col-md-6">
+                <label for="scheduled_for">Exam Start Time</label>
+                <input class="form-control" id="scheduled_for" name="scheduled_for" type="datetime-local" value="{{ prefill.scheduled_for if prefill else '' }}" required>
+              </div>
+              <div class="form-group col-md-6">
+                <label for="duration_minutes">Duration (minutes)</label>
+                <input class="form-control" id="duration_minutes" name="duration_minutes" type="number" min="30" max="180" value="{{ prefill.duration_minutes if prefill else '60' }}">
+              </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Register Candidate</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
