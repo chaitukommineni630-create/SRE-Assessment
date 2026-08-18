@@ -1,0 +1,57 @@
+{% extends 'layout.html' %}
+{% block content %}
+<div class="row justify-content-center animated-fade-in my-5">
+  <div class="col-lg-6 col-md-8">
+    
+    <div class="card shadow-lg border-primary" style="background: rgba(13, 27, 49, 0.95); backdrop-filter: blur(20px); border-radius: 24px; border: 1px solid rgba(103, 168, 255, 0.3);">
+      <div class="card-body p-4 p-md-5 text-center">
+        
+        <div class="mb-4">
+          <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary text-white mb-3" style="width: 72px; height: 72px; box-shadow: 0 0 25px rgba(59, 130, 246, 0.5);">
+            <i class="fas fa-lock fa-2x"></i>
+          </div>
+          <h2 class="h3 font-weight-bold text-white mb-1">Security Access Gate</h2>
+          <p class="text-muted small mb-0">Production Support & SRE Assessment Security Verification</p>
+        </div>
+
+        {% if error_msg %}
+        <div class="alert alert-danger border-0 text-left mb-4 animated-fade-in" style="background: rgba(239, 68, 68, 0.2); border-left: 4px solid #ef4444 !important;">
+          <i class="fas fa-exclamation-circle mr-2 text-danger"></i> {{ error_msg }}
+        </div>
+        {% endif %}
+
+        <div class="p-3 mb-4 rounded-lg text-left" style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);">
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted small text-uppercase">Candidate:</span>
+            <span class="text-white font-weight-bold small">{{ candidate_name or 'Registered Candidate' }}</span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted small text-uppercase">Assessment Set:</span>
+            <span class="text-info font-weight-bold small">{{ set_name.replace('_', ' ').title() }}</span>
+          </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('exam', set_name=set_name) }}">
+          <input type="hidden" name="registration_id" value="{{ registration_id }}">
+          
+          <div class="form-group mb-4">
+            <label for="passcode_input" class="text-white font-weight-bold small text-uppercase tracking-wide mb-2">
+              Enter 6-Digit Security Passcode
+            </label>
+            <input type="text" id="passcode_input" name="passcode" class="form-control text-center font-weight-bold display-4 text-primary tracking-widest" style="letter-spacing: 12px; font-size: 2rem; min-height: 64px; background: rgba(0, 0, 0, 0.4) !important; border: 2px solid rgba(103, 168, 255, 0.4) !important; color: #67a8ff !important;" maxlength="6" placeholder="******" autocomplete="off" required autofocus>
+            <small class="form-text text-muted mt-2">
+              <i class="fas fa-envelope mr-1"></i> Passcode was generated during registration & sent to your email.
+            </small>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block btn-lg font-weight-bold py-3 text-uppercase shadow-lg" style="letter-spacing: 1px; border-radius: 14px; background: linear-gradient(135deg, #3b82f6, #1d4ed8);">
+            <i class="fas fa-key mr-2"></i> Unlock & Start Assessment
+          </button>
+        </form>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

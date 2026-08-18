@@ -1,0 +1,26 @@
+[
+  {
+    "id": "persist-001",
+    "candidate_name": "Persist Tester",
+    "candidate_email": "persist.tester@example.com",
+    "team_name": "Platform",
+    "employee_id": "PT-001",
+    "set_name": "sre_technical",
+    "scheduled_for": "2026-08-12T12:39:05Z",
+    "duration_minutes": 60,
+    "status": "manual_link_ready",
+    "attempt_count": 0,
+    "created_at": "2026-08-12T12:24:05.804832Z",
+    "reminder_sent": false,
+    "exam_link_sent": false,
+    "last_notification": "",
+    "exam_started_at": "",
+    "last_completed_at": "",
+    "last_score": "",
+    "last_total": "",
+    "last_percentage": "",
+    "manual_link_ready": true,
+    "manual_link_url": "http://localhost/exam/sre_technical?registration_id=persist-001",
+    "manual_link_generated_at": "2026-08-12T12:24:05.806838Z"
+  }
+]

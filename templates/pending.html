@@ -10,9 +10,10 @@
       <a href="{{ url_for('download_excel') }}" class="btn btn-success">Download Excel</a>
     </div>
   </div>
-  <form class="form-inline mb-3" method="GET" action="{{ url_for('pending') }}">
-    <input type="text" name="filter" class="form-control mr-2" placeholder="Filter by email, name, or team" value="{{ request.args.get('filter', '') }}">
-    <button type="submit" class="btn btn-secondary">Filter</button>
+  <form class="form-inline mb-3 search-panel" method="GET" action="{{ url_for('pending') }}">
+    <input type="text" name="search" class="form-control mr-2" placeholder="Search email, name, employee, team, assessment, delivery status" value="{{ search_query or '' }}">
+    <button type="submit" class="btn btn-secondary mr-2">Search</button>
+    <a href="{{ url_for('pending') }}" class="btn btn-outline-light">Reset</a>
   </form>
 
   <div class="table-responsive">

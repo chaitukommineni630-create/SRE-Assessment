@@ -1,0 +1,11 @@
+{
+  "recipient": "qa@test.com",
+  "team_name": "Engineering",
+  "employee_id": "E001",
+  "set_name": "test_set",
+  "subject": "SRE Assessment: Test Set",
+  "body": "Hello QA Tester Engineering E001,\n\nYou have been invited to complete the SRE assessment.\nAssessment link: http://localhost/exam/test_set\n\nPlease complete the exam on the device you received this message on.\n\nNote from the administrator: Complete by EOD\n\nThank you.\n",
+  "note": "Complete by EOD",
+  "created_at": "2026-08-12T06:37:24.405724Z",
+  "smtp_status": "suppressed"
+}

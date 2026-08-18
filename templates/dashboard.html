@@ -3,7 +3,7 @@
   <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
       <h1>Admin Dashboard</h1>
-      <p class="text-muted">Access quick links, review statistics, and manage follow-up communications.</p>
+      <p class="text-muted">Access quick links, review statistics, and manage candidate communications.</p>
     </div>
     <div>
       <a href="{{ url_for('results') }}" class="btn btn-outline-info mr-2">View Results</a>
@@ -14,23 +14,83 @@
   </div>
 
   <div class="mb-4 d-flex flex-wrap align-items-center justify-content-between">
-    <form class="form-inline mb-2" method="GET" action="{{ url_for('dashboard') }}">
-      <input type="text" name="email" class="form-control mr-2" placeholder="Filter by email" value="{{ request.args.get('email', '') }}">
+    <form class="form-inline mb-2 search-panel" method="GET" action="{{ url_for('dashboard') }}">
+      <input type="text" name="search" class="form-control mr-2" placeholder="Search email, name, employee, team, assessment, level, status" value="{{ search_query or '' }}">
       <button type="submit" class="btn btn-secondary mr-2">Filter</button>
       <a href="{{ url_for('download_excel') }}" class="btn btn-success mr-2">Download Excel Report</a>
       <a href="{{ url_for('send_links') }}" class="btn btn-primary">Send Exam Links</a>
     </form>
     <div class="text-right">
-      <span class="badge badge-pill badge-{{ 'success' if smtp_status == 'Configured' else 'danger' }} mr-2">SMTP: {{ smtp_status }}</span>
-      <span class="badge badge-pill badge-{{ 'success' if scheduler_status == 'started' or scheduler_status == 'scheduled' else 'secondary' }}">Scheduler: {{ scheduler_status }}</span>
       <form method="POST" action="{{ url_for('send_followup') }}" class="d-inline ml-2">
         <button type="submit" class="btn btn-warning">Send Follow-up Emails</button>
       </form>
       <form method="POST" action="{{ url_for('send_summary_now') }}" class="d-inline ml-2">
         <button type="submit" class="btn btn-info">Send Daily Summary Now</button>
       </form>
+      <a href="{{ url_for('network_status') }}" class="btn btn-outline-secondary ml-2">Network Status</a>
     </div>
   </div>
+
+  <!-- Admin Direct Exam Link & Passcode Generator (Without Candidate Self-Registration) -->
+  <div class="card mb-4 shadow-sm border-primary" style="background: rgba(13, 27, 49, 0.9); border-radius: 18px; border: 1px solid rgba(59, 130, 246, 0.4) !important;">
+    <div class="card-body">
+      <h5 class="card-title text-primary font-weight-bold mb-2"><i class="fas fa-magic mr-2"></i>Admin Direct Exam Link & Security Passcode Dispatcher</h5>
+      <p class="text-muted small mb-3">Generate an instant exam link and 6-digit passcode directly without requiring the candidate to register themselves first.</p>
+      
+      <form method="POST" action="{{ url_for('admin_generate_link') }}" class="form-row align-items-end">
+        <div class="form-group col-md-3 mb-2 mb-md-0">
+          <label class="small text-uppercase font-weight-bold text-white-50">Candidate Name</label>
+          <input type="text" name="candidate_name" class="form-control form-control-sm" placeholder="e.g. Jordan Lee">
+        </div>
+        <div class="form-group col-md-4 mb-2 mb-md-0">
+          <label class="small text-uppercase font-weight-bold text-white-50">Candidate Email *</label>
+          <input type="email" name="candidate_email" class="form-control form-control-sm" placeholder="e.g. jordan.lee@company.com" required>
+        </div>
+        <div class="form-group col-md-3 mb-2 mb-md-0">
+          <label class="small text-uppercase font-weight-bold text-white-50">Experience Tier</label>
+          <select name="experience_level" class="form-control form-control-sm">
+            <option value="associate">&lt; 4 Years (Associate)</option>
+            <option value="senior">&ge; 4 Years (Senior)</option>
+          </select>
+        </div>
+        <div class="form-group col-md-2 mb-2 mb-md-0">
+          <button type="submit" class="btn btn-primary btn-sm btn-block font-weight-bold py-2"><i class="fas fa-paper-plane mr-1"></i> Generate & Send</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if manual_links %}
+  <div class="card mb-4 shadow-sm border-warning" style="border-radius: 18px;">
+    <div class="card-body">
+      <h5 class="card-title text-warning font-weight-bold"><i class="fas fa-key mr-2"></i>Generated Exam Links & Passcodes</h5>
+      <div class="table-responsive">
+        <table class="table table-sm table-bordered mb-0">
+          <thead class="thead-light">
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Passcode</th>
+              <th>Level</th>
+              <th>Direct Exam Link</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in manual_links %}
+            <tr>
+              <td class="font-weight-bold">{{ item.name or '-' }}</td>
+              <td>{{ item.email or '-' }}</td>
+              <td><span class="badge badge-warning font-monospace px-2 py-1" style="letter-spacing: 2px; font-size: 0.95rem;">{{ item.passcode or 'N/A' }}</span></td>
+              <td><span class="badge badge-info text-uppercase">{{ item.experience_level or 'associate' }}</span></td>
+              <td><input type="text" class="form-control form-control-sm font-monospace" value="{{ item.link }}?passcode={{ item.passcode }}" readonly></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
 
   <div class="row">
     <div class="col-md-4 mb-3">
@@ -52,9 +112,50 @@
     <div class="col-md-4 mb-3">
       <div class="card border-success shadow-sm">
         <div class="card-body">
-          <h5>Pending Candidates</h5>
-          <p class="display-4">{{ stats.pending_reminders }}</p>
+          <h5>Registered Candidates</h5>
+          <p class="display-4">{{ stats.registered_candidates }}</p>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-4 shadow-sm">
+    <div class="card-body">
+      <h5 class="card-title">Registered Candidates Overview</h5>
+      <div class="table-responsive">
+        <table class="table table-sm table-bordered mb-0">
+          <thead class="thead-light">
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Scheduled For</th>
+              <th>Status</th>
+              <th>Attempts</th>
+              <th>Last Score</th>
+              <th>Last Updated</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for registration in registrations[:10] %}
+              <tr>
+                <td>{{ registration.candidate_name }}</td>
+                <td>{{ registration.candidate_email }}</td>
+                <td>{{ registration.scheduled_for or '-' }}</td>
+                <td>{{ registration.status }}</td>
+                <td>{{ registration.attempt_count }}</td>
+                <td>{% if registration.last_score != '' %}{{ registration.last_score }}/{{ registration.last_total }} ({{ registration.last_percentage }}%){% else %}-{% endif %}</td>
+                <td>{{ registration.last_completed_at or registration.last_notification or registration.created_at }}</td>
+                <td>
+                  <form method="POST" action="{{ url_for('generate_manual_link') }}" class="mb-0">
+                    <input type="hidden" name="registration_id" value="{{ registration.id }}">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Generate Manual Link</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -105,6 +206,7 @@
           <th>Team</th>
           <th>Employee ID</th>
           <th>Assessment</th>
+          <th>Attempt</th>
           <th>Score</th>
           <th>%</th>
           <th>Level</th>
@@ -114,21 +216,26 @@
       </thead>
       <tbody>
         {% for attempt in attempts %}
-          <tr>
+          <tr {% if attempt.is_best %}class="table-success"{% endif %}>
             <td>{{ attempt.timestamp }}</td>
             <td>{{ attempt.candidate_name }}</td>
             <td>{{ attempt.candidate_email }}</td>
             <td>{{ attempt.team_name or '-' }}</td>
             <td>{{ attempt.employee_id or '-' }}</td>
             <td>{{ attempt.set_name }}</td>
+            <td>
+              #{{ attempt.attempt_number or 1 }}
+              {% if attempt.is_best %}<span class="badge badge-success">Best</span>{% endif %}
+            </td>
             <td>{{ attempt.score }}/{{ attempt.total }}</td>
             <td>{{ attempt.percentage }}%</td>
             <td>{{ attempt.level }}</td>
             <td>{{ 'Yes' if attempt.reminder_sent else 'No' }}</td>
             <td>
+              <a href="{{ url_for('candidate_history', email=attempt.candidate_email, set_name=attempt.set_name) }}" class="btn btn-sm btn-outline-info mb-1">History</a>
               <form method="POST" action="{{ url_for('send_reminder') }}" class="mb-0">
                 <input type="hidden" name="candidate_email" value="{{ attempt.candidate_email }}">
-                <button type="submit" class="btn btn-sm btn-outline-primary">Send Reminder</button>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Remind</button>
               </form>
             </td>
           </tr>

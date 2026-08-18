@@ -1,6 +1,11 @@
+# Track sample runtime artifacts and sample data for this repository.
+.pytest_data/
+
+# Runtime artifacts
+*.tmp
+*.log
 __pycache__/
 *.pyc
-.env
-uploads/
-results/
-question_sets/
+backups/
+email_debug/
+

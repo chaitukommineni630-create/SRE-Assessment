@@ -1,0 +1,23 @@
+[
+  {
+    "id": "backup-001",
+    "candidate_name": "Backup User",
+    "candidate_email": "backup.user@example.com",
+    "team_name": "Infra",
+    "employee_id": "BKP-001",
+    "set_name": "sre_technical",
+    "scheduled_for": "2026-08-12T12:24:06.040470Z",
+    "duration_minutes": 60,
+    "status": "registered",
+    "attempt_count": 0,
+    "created_at": "2026-08-12T12:24:06.040470Z",
+    "reminder_sent": false,
+    "exam_link_sent": false,
+    "last_notification": "",
+    "exam_started_at": "",
+    "last_completed_at": "",
+    "last_score": "",
+    "last_total": "",
+    "last_percentage": ""
+  }
+]

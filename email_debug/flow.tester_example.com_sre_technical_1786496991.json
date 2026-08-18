@@ -1,0 +1,11 @@
+{
+  "recipient": "flow.tester@example.com",
+  "team_name": "Platform",
+  "employee_id": "FT-001",
+  "set_name": "sre_technical",
+  "subject": "SRE Assessment: Sre Technical",
+  "body": "Hello Flow Tester,\n\nYou have been invited to complete the SRE assessment.\nAssessment link: http://localhost/exam/sre_technical?registration_id=EcGbxMH0SZU\n\nPlease complete the exam on the device you received this message on.\n\nNote from the administrator: Your exam is starting soon. Please open the link now.\n\nThank you.\n",
+  "note": "Your exam is starting soon. Please open the link now.",
+  "created_at": "2026-08-12T06:39:51.269283Z",
+  "smtp_status": "suppressed"
+}

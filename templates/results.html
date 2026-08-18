@@ -3,13 +3,19 @@
   <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
       <h1>Assessment Results</h1>
-      <p class="text-muted">All completed assessments are listed below with candidate details and scores.</p>
+      <p class="text-muted">All completed assessments are listed below. Best attempt per candidate is highlighted in green.</p>
     </div>
     <div>
       <a href="{{ url_for('dashboard') }}" class="btn btn-secondary mr-2">Back to dashboard</a>
       <a href="{{ url_for('download_excel') }}" class="btn btn-success">Download Excel</a>
     </div>
   </div>
+
+  <form class="form-inline search-panel mb-3" method="GET" action="{{ url_for('results') }}">
+    <input type="text" name="search" class="form-control mr-2" placeholder="Search name, email, employee, team, assessment, level" value="{{ search_query or '' }}">
+    <button type="submit" class="btn btn-secondary mr-2">Search</button>
+    <a href="{{ url_for('results') }}" class="btn btn-outline-light">Reset</a>
+  </form>
 
   <div class="table-responsive">
     <table class="table table-hover table-bordered shadow-sm">
@@ -21,29 +27,38 @@
           <th>Team</th>
           <th>Employee ID</th>
           <th>Assessment</th>
+          <th>Attempt</th>
           <th>Score</th>
           <th>%</th>
           <th>Level</th>
           <th>Cheat Events</th>
+          <th>History</th>
         </tr>
       </thead>
       <tbody>
         {% for attempt in attempts %}
-          <tr>
+          <tr {% if attempt.is_best %}class="table-success"{% endif %}>
             <td>{{ attempt.timestamp }}</td>
             <td>{{ attempt.candidate_name }}</td>
             <td>{{ attempt.candidate_email }}</td>
             <td>{{ attempt.team_name or '-' }}</td>
             <td>{{ attempt.employee_id or '-' }}</td>
             <td>{{ attempt.set_name }}</td>
+            <td>
+              #{{ attempt.attempt_number or 1 }}
+              {% if attempt.is_best %}<span class="badge badge-success ml-1">Best</span>{% endif %}
+            </td>
             <td>{{ attempt.score }}/{{ attempt.total }}</td>
             <td>{{ attempt.percentage }}%</td>
             <td>{{ attempt.level }}</td>
             <td>{{ attempt.cheat_count }}</td>
+            <td>
+              <a href="{{ url_for('candidate_history', email=attempt.candidate_email, set_name=attempt.set_name) }}" class="btn btn-sm btn-outline-primary">History</a>
+            </td>
           </tr>
         {% else %}
           <tr>
-            <td colspan="10" class="text-center">No results have been recorded yet.</td>
+            <td colspan="12" class="text-center">No results have been recorded yet.</td>
           </tr>
         {% endfor %}
       </tbody>

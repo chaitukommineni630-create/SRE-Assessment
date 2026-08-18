@@ -1,16 +1,84 @@
 {% extends 'layout.html' %}
 {% block content %}
-  <h1>Exam Result</h1>
-  <p>{{ result.candidate_name }} ({{ result.candidate_email }})</p>
-  <ul class="list-group mb-3">
-    <li class="list-group-item">Assessment: {{ result.set_name }}</li>
-    <li class="list-group-item">Team Name: {{ result.team_name or '-' }}</li>
-    <li class="list-group-item">Employee ID: {{ result.employee_id or '-' }}</li>
-    <li class="list-group-item">Score: {{ result.score }} / {{ result.total }}</li>
-    <li class="list-group-item">Percentage: {{ result.percentage }}%</li>
-    <li class="list-group-item">Understanding level: {{ result.level }}</li>
-    <li class="list-group-item">Cheat events recorded: {{ result.cheat_count }}</li>
-    <li class="list-group-item">Timestamp: {{ result.timestamp }}</li>
-  </ul>
-  <a href="{{ url_for('index') }}" class="btn btn-secondary">Back to home</a>
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="hero-panel mb-4">
+      <h1 class="h3 mb-1">Exam Result</h1>
+      <p class="text-muted mb-0">{{ result.candidate_name }} &mdash; {{ result.candidate_email }}</p>
+    </div>
+
+    {% set pct = result.percentage %}
+    {% if pct >= 80 %}
+      {% set score_cls = 'success' %}
+    {% elif pct >= 60 %}
+      {% set score_cls = 'warning' %}
+    {% else %}
+      {% set score_cls = 'danger' %}
+    {% endif %}
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-body text-center py-4">
+        <h2 class="display-4 font-weight-bold text-{{ score_cls }}">{{ result.percentage }}%</h2>
+        <p class="lead mb-1">{{ result.score }} / {{ result.total }} points &mdash; <strong>{{ result.level }}</strong></p>
+        {% if result.objective_total %}
+          <p class="text-muted mb-1">Objective questions: {{ result.objective_correct }} / {{ result.objective_total }}</p>
+        {% endif %}
+        <p class="text-muted mb-0">Attempt #{{ result.attempt_number or 1 }}</p>
+        {% if result.prior_best_percentage is not none and result.prior_best_percentage != '' %}
+          {% if result.percentage > result.prior_best_percentage %}
+            <div class="alert alert-success mt-3 mb-0">
+              <strong>New Personal Best!</strong> Previous best was {{ result.prior_best_percentage }}%.
+            </div>
+          {% elif result.percentage == result.prior_best_percentage %}
+            <div class="alert alert-info mt-3 mb-0">
+              You matched your best score of {{ result.prior_best_percentage }}%.
+            </div>
+          {% else %}
+            <div class="alert alert-secondary mt-3 mb-0">
+              Your best so far is {{ result.prior_best_percentage }}%. Keep going!
+            </div>
+          {% endif %}
+        {% else %}
+          <div class="alert alert-success mt-3 mb-0"><strong>First attempt recorded!</strong></div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if result.section_scores %}
+      <div class="card shadow-sm mb-4">
+        <div class="card-body">
+          <h5 class="card-title">Section Performance</h5>
+          <ul class="list-group list-group-flush">
+            {% for section_name, section in result.section_scores.items() %}
+              <li class="list-group-item d-flex justify-content-between">
+                <span>{{ section_name.replace('_', ' ').title() }}</span>
+                <strong>{{ section.percentage }}% ({{ section.earned }}/{{ section.max }})</strong>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h5 class="card-title">Details</h5>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between"><span>Assessment</span><strong>{{ result.set_name.replace('_',' ').title() }}</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Team</span><strong>{{ result.team_name or '-' }}</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Employee No</span><strong>{{ result.employee_id or '-' }}</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Registration ID</span><strong>{{ result.registration_id or '-' }}</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Duration</span><strong>{{ result.duration_minutes or 60 }} min</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Cheat events</span><strong>{{ result.cheat_count }}</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Submitted at</span><strong>{{ result.timestamp }}</strong></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('index') }}" class="btn btn-secondary mr-2">Back to home</a>
+      <a href="{{ url_for('candidate_history', email=result.candidate_email, set_name=result.set_name) }}" class="btn btn-outline-primary">View My History</a>
+    </div>
+  </div>
+</div>
 {% endblock %}

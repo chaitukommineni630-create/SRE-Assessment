@@ -1,0 +1,133 @@
+{% extends 'layout.html' %}
+{% block content %}
+  <div class="row justify-content-center animated-fade-in my-3">
+    <div class="col-lg-8">
+      
+      <!-- Hero Banner -->
+      <div class="card mb-4 border-0 text-white overflow-hidden" style="background: linear-gradient(135deg, rgba(37, 99, 235, 0.9), rgba(13, 27, 49, 0.95)); border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
+        <div class="card-body p-4 p-md-5">
+          <div class="d-flex align-items-center mb-2">
+            <span class="badge badge-pill badge-light text-primary px-3 py-2 font-weight-bold mr-2 text-uppercase" style="letter-spacing: 0.5px;">Candidate Portal</span>
+            <span class="text-white-50 small"><i class="fas fa-shield-alt mr-1"></i> SRE Assessment Framework</span>
+          </div>
+          <h1 class="h2 font-weight-bold text-white mb-2">SRE Assessment Registration</h1>
+          <p class="text-white-50 mb-0">Register for the 60-question SRE & Production Support Assessment Framework.</p>
+        </div>
+      </div>
+
+      <!-- Registration Success Card (PASSCODE RESTRICTED FROM CANDIDATE SCREEN) -->
+      {% if registration_success and immediate_exam_link %}
+      <div class="card border-0 mb-4 shadow-lg animated-fade-in" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4) !important; border-radius: 20px;">
+        <div class="card-body p-4">
+          <div class="d-flex align-items-center mb-3">
+            <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center mr-3" style="width: 48px; height: 48px; min-width: 48px;">
+              <i class="fas fa-check-circle fa-lg"></i>
+            </div>
+            <div>
+              <h4 class="text-success font-weight-bold mb-1">Registration Complete!</h4>
+              <p class="text-white-50 mb-0 small">Candidate <strong>{{ registered_candidate.candidate_name }}</strong> ({{ registered_candidate.candidate_email }}) has been registered for the <strong>SRE Assessment Framework</strong>.</p>
+            </div>
+          </div>
+
+          <div class="alert alert-info border-0 mb-3" style="background: rgba(59, 130, 246, 0.2); border-left: 4px solid #3b82f6 !important;">
+            <i class="fas fa-envelope mr-2"></i> <strong>Passcode Security Notice:</strong> Your 6-Digit Security Access Passcode has been dispatched to your email (<strong>{{ registered_candidate.candidate_email }}</strong>). You must enter this passcode when launching the exam.
+          </div>
+          
+          <label class="font-weight-bold small text-uppercase text-white-50">Exam Launch Link</label>
+          <div class="input-group mb-3">
+            <input type="text" id="immediateExamLinkInput" class="form-control font-weight-bold bg-dark text-white border-secondary" value="{{ immediate_exam_link }}" readonly>
+            <div class="input-group-append">
+              <button class="btn btn-success" type="button" onclick="navigator.clipboard.writeText(document.getElementById('immediateExamLinkInput').value); alert('Exam link copied to clipboard!');">
+                <i class="fas fa-copy mr-1"></i> Copy Link
+              </button>
+            </div>
+          </div>
+          
+          <div class="d-flex align-items-center justify-content-between flex-wrap">
+            <a href="{{ immediate_exam_link }}" class="btn btn-success font-weight-bold px-4 py-2 my-1" style="border-radius: 12px; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);">
+              <i class="fas fa-play-circle mr-2"></i> Proceed to Exam Access Gate
+            </a>
+            <span class="text-white-50 small"><i class="fas fa-lock text-warning mr-1"></i> Enter passcode from email to unlock exam.</span>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Already Registered Alert -->
+      {% if already_registered %}
+      <div class="card border-warning mb-4 shadow-sm" style="background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4) !important; border-radius: 18px;">
+        <div class="card-body">
+          <h5 class="text-warning font-weight-bold"><i class="fas fa-exclamation-triangle mr-2"></i>Active Registration Exists</h5>
+          <p class="mb-2 text-white-50">Candidate <strong>{{ prefill.candidate_email }}</strong> already has an active registration slot:</p>
+          <form method="POST">
+            <input type="hidden" name="force_rebook" value="1">
+            <input type="hidden" name="set_name" value="production_support">
+            <input type="hidden" name="experience_level" value="{{ prefill.experience_level }}">
+            <input type="hidden" name="candidate_name" value="{{ prefill.candidate_name }}">
+            <input type="hidden" name="candidate_email" value="{{ prefill.candidate_email }}">
+            <input type="hidden" name="team_name" value="{{ prefill.team_name }}">
+            <input type="hidden" name="employee_id" value="{{ prefill.employee_id }}">
+            <input type="hidden" name="scheduled_for" value="{{ prefill.scheduled_for }}">
+            <input type="hidden" name="duration_minutes" value="{{ prefill.duration_minutes }}">
+            <button class="btn btn-warning font-weight-bold mr-2" type="submit">Book Additional Slot</button>
+            <a href="{{ url_for('register_candidate') }}" class="btn btn-outline-light">Cancel</a>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Main Registration Form -->
+      <div class="card shadow-lg border-0" style="background: rgba(13, 27, 49, 0.88); backdrop-filter: blur(16px); border-radius: 20px; border: 1px solid rgba(255,255,255,0.12) !important;">
+        <div class="card-body p-4 p-md-5">
+          
+          <form method="POST">
+            <input type="hidden" name="force_rebook" value="0">
+            <input type="hidden" name="set_name" value="production_support">
+            
+            <div class="form-row mb-3">
+              <div class="form-group col-md-6">
+                <label for="candidate_name" class="font-weight-bold small text-uppercase text-white-50">Full Name *</label>
+                <input class="form-control" id="candidate_name" name="candidate_name" placeholder="e.g. Alex Morgan" value="{{ prefill.candidate_name if prefill else '' }}" required>
+              </div>
+              <div class="form-group col-md-6">
+                <label for="candidate_email" class="font-weight-bold small text-uppercase text-white-50">Email Address *</label>
+                <input class="form-control" id="candidate_email" name="candidate_email" type="email" placeholder="e.g. alex.morgan@company.com" value="{{ prefill.candidate_email if prefill else '' }}" required>
+              </div>
+            </div>
+
+            <div class="form-row mb-3">
+              <div class="form-group col-md-6">
+                <label for="experience_level" class="font-weight-bold small text-uppercase text-white-50">Years of Experience (Adaptive Difficulty) *</label>
+                <select class="form-control font-weight-bold" id="experience_level" name="experience_level" required>
+                  <option value="associate" {% if prefill and prefill.experience_level == 'associate' %}selected{% endif %}>Less than 4 Years (&lt; 4 yrs) — Associate / Mid Level</option>
+                  <option value="senior" {% if prefill and prefill.experience_level == 'senior' %}selected{% endif %}>4 Years or Greater (&ge; 4 yrs) — Senior / Lead Level</option>
+                </select>
+              </div>
+              <div class="form-group col-md-6">
+                <label for="team_name" class="font-weight-bold small text-uppercase text-white-50">Team / Department / Organization</label>
+                <input class="form-control" id="team_name" name="team_name" placeholder="e.g. Production Support Ops" value="{{ prefill.team_name if prefill else '' }}">
+              </div>
+            </div>
+
+            <div class="form-row mb-4">
+              <div class="form-group col-md-6">
+                <label for="scheduled_for" class="font-weight-bold small text-uppercase text-white-50">Exam Start Time *</label>
+                <input class="form-control" id="scheduled_for" name="scheduled_for" type="datetime-local" value="{{ prefill.scheduled_for if prefill else '' }}" required>
+              </div>
+              <div class="form-group col-md-6">
+                <label for="employee_id" class="font-weight-bold small text-uppercase text-white-50">Employee No / Ref ID</label>
+                <input class="form-control" id="employee_id" name="employee_id" placeholder="e.g. EMP-90214" value="{{ prefill.employee_id if prefill else '' }}">
+                <input type="hidden" name="duration_minutes" value="60">
+              </div>
+            </div>
+
+            <button class="btn btn-primary btn-lg btn-block font-weight-bold py-3 text-uppercase shadow-lg" type="submit" style="border-radius: 12px; letter-spacing: 1px; background: linear-gradient(135deg, #2563eb, #1d4ed8);">
+              <i class="fas fa-paper-plane mr-2"></i> Register Candidate & Dispatch Exam Link
+            </button>
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

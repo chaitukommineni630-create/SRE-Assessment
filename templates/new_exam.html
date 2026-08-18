@@ -1,186 +1,451 @@
 {% extends 'layout.html' %}
 {% block content %}
-  <div class="row justify-content-center">
-    <div class="col-lg-8">
-      <div class="card mt-4 shadow-sm">
-        <div class="card-body">
-          <h1 class="card-title">{{ set_name.replace('_', ' ').title() }}</h1>
-          <p class="text-muted">Complete all questions in this secure exam environment.</p>
-          <div class="alert alert-danger">Do not switch tabs or attempt to copy content. The system will record suspicious behavior.</div>
-          <div class="alert alert-warning"><span id="cheatStatus">No suspicious activity detected.</span></div>
-          <form method="POST" action="{{ url_for('submit_exam', set_name=set_name) }}">
-            <input type="hidden" id="exam_token" name="exam_token" value="{{ exam_token }}">
-            <input type="hidden" id="cheat_count" name="cheat_count" value="0">
-            <input type="hidden" id="responses_data" name="responses_data" value="{}">
-            <div class="form-row">
-              <div class="form-group col-md-6">
-                <label for="candidate_name">Name</label>
-                <input id="candidate_name" name="candidate_name" class="form-control" required>
-              </div>
-              <div class="form-group col-md-6">
-                <label for="candidate_email">Email</label>
-                <input id="candidate_email" name="candidate_email" type="email" class="form-control" required>
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="form-group col-md-6">
-                <label for="team_name">Team Name</label>
-                <input id="team_name" name="team_name" class="form-control">
-              </div>
-              <div class="form-group col-md-6">
-                <label for="employee_id">Employee ID</label>
-                <input id="employee_id" name="employee_id" class="form-control">
-              </div>
-            </div>
-            {% for q in questions %}
-              <div class="card mb-3 question-card" data-question-index="{{ loop.index0 }}" style="display: none;">
-                <div class="card-body">
-                  <h5 class="card-title">Question {{ loop.index }}</h5>
-                  <p class="card-text">{{ q.question }}</p>
-                  {% if q.options %}
-                    {% for option in q.options %}
-                      <div class="custom-control custom-radio">
-                        <input type="radio" id="q{{ q.id }}opt{{ loop.index }}" name="{{ q.id }}" value="{{ option }}" class="custom-control-input">
-                        <label class="custom-control-label" for="q{{ q.id }}opt{{ loop.index }}">{{ option }}</label>
-                      </div>
-                    {% endfor %}
-                  {% else %}
-                    <input class="form-control" name="{{ q.id }}">
-                  {% endif %}
-                </div>
-              </div>
-            {% endfor %}
-            <div class="d-flex justify-content-between align-items-center mb-3">
-              <span id="questionCounter">Question 1 of {{ questions|length }}</span>
-              <button type="button" id="nextButton" class="btn btn-secondary">Next</button>
-            </div>
-            <button type="submit" id="submitButton" class="btn btn-primary btn-block" style="display: none;">Submit Exam</button>
-          </form>
+<style>
+  body {
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
+  }
+  .exam-hero-panel {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+  }
+  .exam-card {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08) !important;
+    color: #0f172a !important;
+  }
+  .terminal-console-light {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-left: 4px solid #0284c7 !important;
+    border-radius: 8px;
+    padding: 16px;
+    font-family: 'Consolas', 'Fira Code', monospace;
+    font-size: 0.9rem;
+    color: #0f172a !important;
+  }
+  .code-editor-box-light {
+    background: #f8fafc !important;
+    border: 1px solid #94a3b8 !important;
+    border-radius: 8px;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 0.95rem;
+    color: #0f172a !important;
+    line-height: 1.5;
+  }
+  .splunk-query-box-light {
+    background: #fffbeb !important;
+    border: 1px solid #fde68a !important;
+    border-left: 4px solid #d97706 !important;
+    border-radius: 8px;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 0.95rem;
+    color: #78350f !important;
+  }
+  .custom-control-label::before {
+    background-color: #ffffff !important;
+    border: 2px solid #94a3b8 !important;
+  }
+  .custom-control-input:checked ~ .custom-control-label::before {
+    background-color: #2563eb !important;
+    border-color: #2563eb !important;
+  }
+  .answer-option-light {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    transition: all 0.2s ease;
+  }
+  .answer-option-light:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+  }
+  
+  /* OVERRIDE layout.html dark theme form controls */
+  .form-control,
+  textarea.form-control,
+  input.form-control {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+  }
+  
+  .form-control:focus,
+  textarea.form-control:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+  }
+
+  .form-control::placeholder,
+  textarea::placeholder {
+    color: #94a3b8 !important;
+  }
+</style>
+
+<div class="row justify-content-center">
+  <div class="col-xl-9 col-lg-10">
+    
+    <!-- Hero Corporate Header (Clean White Theme) -->
+    <div class="exam-hero-panel mb-4">
+      <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center">
+        <div>
+          <div class="d-flex align-items-center mb-2">
+            <span class="badge badge-primary px-3 py-2 mr-2 text-uppercase font-weight-bold" style="background-color: #2563eb; letter-spacing: 0.5px;">Corporate Assessment</span>
+            <span class="badge badge-light border px-3 py-2 text-dark font-weight-bold">ID: {{ registration_id or 'DIRECT' }}</span>
+          </div>
+          <h2 class="h3 font-weight-bold mb-1 text-dark">{{ set_name.replace('_', ' ').title() }}</h2>
+          <p class="text-muted mb-0 small">Internal & External Competency Assessment Portal</p>
+        </div>
+        
+        <!-- Timer Widget -->
+        <div class="mt-3 mt-lg-0 text-lg-right bg-light p-3 rounded-lg border border-secondary" style="min-width: 180px;">
+          <div class="small text-uppercase font-weight-bold text-muted mb-1"><i class="fas fa-clock mr-1 text-primary"></i> Time remaining</div>
+          <div id="timer" class="h2 font-weight-bold mb-0 text-primary font-monospace">60:00</div>
+        </div>
+      </div>
+      
+      <!-- Progress Bar & Strict One-Way Nav Banner -->
+      <div class="mt-4">
+        <div class="d-flex justify-content-between mb-2">
+          <span id="questionCounter" class="font-weight-bold text-dark">Question 1 of {{ questions|length }}</span>
+          <span class="text-danger font-weight-bold small"><i class="fas fa-exclamation-triangle mr-1"></i> Note: You cannot return to a previous question.</span>
+        </div>
+        <div class="progress" style="height: 10px; background: #e2e8f0; border-radius: 999px;">
+          <div id="examProgress" class="progress-bar bg-primary" role="progressbar" style="width: 0%"></div>
         </div>
       </div>
     </div>
+
+    <!-- Main Exam Container -->
+    <div class="card exam-card shadow-sm border-0">
+      <div class="card-body p-4">
+        
+        <!-- Cheating Violation Banner -->
+        <div class="alert alert-danger shadow-sm mb-4" id="cheatingWarning" style="display: none; border-left: 5px solid #dc2626; background-color: #fef2f2; color: #991b1b;">
+          <div class="d-flex align-items-center">
+            <i class="fas fa-shield-alt fa-2x mr-3 text-danger"></i>
+            <div>
+              <h5 class="alert-heading mb-1 font-weight-bold">PROCTORING VIOLATION RECORDED</h5>
+              <p class="mb-0 small" id="cheatingWarningText">Window focus loss or copy/paste attempt detected. 3 violations will result in automatic submission.</p>
+            </div>
+          </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('submit_exam', set_name=set_name) }}">
+          <input type="hidden" id="exam_token" name="exam_token" value="{{ exam_token }}">
+          <input type="hidden" id="responses_data" name="responses_data" value="{}">
+          <input type="hidden" id="cheat_count" name="cheat_count" value="0">
+          <input type="hidden" id="duration_minutes" name="duration_minutes" value="{{ duration_minutes }}">
+          <input type="hidden" id="registration_id" name="registration_id" value="{{ registration_id or '' }}">
+
+          <!-- Candidate Meta Info -->
+          <div class="form-row mb-4 bg-light p-3 rounded border">
+            <div class="form-group col-md-3 mb-0">
+              <label for="candidate_name" class="small text-uppercase text-muted font-weight-bold">Candidate Name</label>
+              <input id="candidate_name" name="candidate_name" class="form-control form-control-sm font-weight-bold bg-white text-dark" value="{{ registration.candidate_name if registration else '' }}" {% if registration %}readonly{% endif %} required>
+            </div>
+            <div class="form-group col-md-3 mb-0">
+              <label for="candidate_email" class="small text-uppercase text-muted font-weight-bold">Candidate Email</label>
+              <input id="candidate_email" name="candidate_email" type="email" class="form-control form-control-sm bg-white text-dark" value="{{ registration.candidate_email if registration else '' }}" {% if registration %}readonly{% endif %} required>
+            </div>
+            <div class="form-group col-md-3 mb-0">
+              <label for="team_name" class="small text-uppercase text-muted font-weight-bold">Team / Department</label>
+              <input id="team_name" name="team_name" class="form-control form-control-sm bg-white text-dark" value="{{ registration.team_name if registration else '' }}" {% if registration and registration.team_name %}readonly{% endif %}>
+            </div>
+            <div class="form-group col-md-3 mb-0">
+              <label for="employee_id" class="small text-uppercase text-muted font-weight-bold">Employee No</label>
+              <input id="employee_id" name="employee_id" class="form-control form-control-sm bg-white text-dark" value="{{ registration.employee_id if registration else '' }}" {% if registration and registration.employee_id %}readonly{% endif %}>
+            </div>
+          </div>
+
+          <!-- Questions Render Loop -->
+          {% for q in questions %}
+            <div class="card mb-4 question-card border" data-question-index="{{ loop.index0 }}" data-question-type="{{ q.type or 'mcq' }}" style="display: none; background: #ffffff;">
+              <div class="card-body p-4">
+                
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                  <h5 class="card-title text-dark mb-0 font-weight-bold">Question {{ loop.index }} of {{ questions|length }}</h5>
+                  
+                  {% if q.type == 'scenario' %}
+                    <span class="badge badge-warning px-3 py-2 text-uppercase"><i class="fas fa-fire-alt mr-1"></i> Incident Triage</span>
+                  {% elif q.type == 'coding' %}
+                    <span class="badge badge-success px-3 py-2 text-uppercase"><i class="fab fa-python mr-1"></i> Python Scripting</span>
+                  {% elif q.type == 'splunk' %}
+                    <span class="badge badge-info px-3 py-2 text-uppercase"><i class="fas fa-search mr-1"></i> Splunk Query</span>
+                  {% elif q.type == 'genai_prompt' %}
+                    <span class="badge badge-purple px-3 py-2 text-uppercase" style="background-color: #8b5cf6; color: white;"><i class="fas fa-brain mr-1"></i> GenAI Operations</span>
+                  {% else %}
+                    <span class="badge badge-secondary px-3 py-2 text-uppercase"><i class="fas fa-check-square mr-1"></i> SRE & DevOps Core</span>
+                  {% endif %}
+                </div>
+
+                <!-- Question Prompt -->
+                <p class="card-text lead text-dark font-weight-normal mb-4" style="line-height: 1.6;">{{ q.question }}</p>
+
+                <!-- Optional Terminal / Log Snippet Widget -->
+                {% if q.sample_snippet %}
+                  <div class="terminal-console-light mb-4">
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                      <span class="text-uppercase small text-muted font-weight-bold"><i class="fas fa-terminal mr-2"></i>PROD_LOG_STREAM // INCIDENT_SNAPSHOT</span>
+                      <span class="badge badge-danger">CRITICAL</span>
+                    </div>
+                    <pre class="mb-0 text-dark" style="white-space: pre-wrap; font-family: inherit;">{{ q.sample_snippet }}</pre>
+                  </div>
+                {% endif %}
+
+                <!-- Answer Input Types -->
+                {% if q.options %}
+                  <div class="pl-1">
+                    {% for option in q.options %}
+                      <div class="custom-control custom-radio mb-3 answer-option-light p-3">
+                        <input type="radio" id="q{{ q.id }}opt{{ loop.index }}" name="{{ q.id }}" value="{{ option }}" class="custom-control-input">
+                        <label class="custom-control-label text-dark font-weight-normal" for="q{{ q.id }}opt{{ loop.index }}" style="cursor: pointer; width: 100%;">{{ option }}</label>
+                      </div>
+                    {% endfor %}
+                  </div>
+                
+                {% elif q.type == 'coding' %}
+                  <div class="mb-2">
+                    <div class="d-flex justify-content-between align-items-center bg-light text-dark px-3 py-2 rounded-top font-monospace small border border-bottom-0">
+                      <span class="font-weight-bold" id="lang_title_{{ q.id }}">
+                        {% if preferred_script_lang == 'bash' %}
+                          <i class="fas fa-terminal mr-2 text-warning"></i>solution.sh (Shell Script / Bash)
+                        {% elif preferred_script_lang == 'powershell' %}
+                          <i class="fas fa-bolt mr-2 text-primary"></i>solution.ps1 (PowerShell)
+                        {% elif preferred_script_lang == 'cmd' %}
+                          <i class="fas fa-desktop mr-2 text-secondary"></i>solution.bat (Windows CMD)
+                        {% else %}
+                          <i class="fab fa-python mr-2 text-success"></i>solution.py (Python 3.x)
+                        {% endif %}
+                      </span>
+                      
+                      <!-- Interactive Scripting Language Switcher -->
+                      <div class="btn-group btn-group-toggle" data-toggle="buttons">
+                        <label class="btn btn-xs btn-outline-success active px-2 py-1 small" onclick="switchCodeLang('{{ q.id }}', 'python', '🐍 Python')">
+                          <input type="radio" name="lang_{{ q.id }}" autocomplete="off" checked> Python
+                        </label>
+                        <label class="btn btn-xs btn-outline-warning px-2 py-1 small" onclick="switchCodeLang('{{ q.id }}', 'bash', '🐚 Shell Script')">
+                          <input type="radio" name="lang_{{ q.id }}" autocomplete="off"> Shell
+                        </label>
+                        <label class="btn btn-xs btn-outline-primary px-2 py-1 small" onclick="switchCodeLang('{{ q.id }}', 'powershell', '⚡ PowerShell')">
+                          <input type="radio" name="lang_{{ q.id }}" autocomplete="off"> PowerShell
+                        </label>
+                        <label class="btn btn-xs btn-outline-secondary px-2 py-1 small" onclick="switchCodeLang('{{ q.id }}', 'cmd', '💻 CMD Batch')">
+                          <input type="radio" name="lang_{{ q.id }}" autocomplete="off"> CMD
+                        </label>
+                      </div>
+                    </div>
+                    
+                    <textarea class="form-control code-editor-box-light p-3" id="code_area_{{ q.id }}" name="{{ q.id }}" rows="8" placeholder="Write your solution script code here..."></textarea>
+                  </div>
+
+                {% elif q.type == 'splunk' %}
+                  <div class="mb-2">
+                    <div class="bg-light text-dark px-3 py-2 rounded-top font-monospace small border border-bottom-0 font-weight-bold"><i class="fas fa-search mr-2 text-warning"></i>Splunk Search Console</div>
+                    <textarea class="form-control splunk-query-box-light p-3" name="{{ q.id }}" rows="4" placeholder="index=app_logs sourcetype=syslog ERROR | stats count by host"></textarea>
+                  </div>
+
+                {% else %}
+                  <div class="mb-2">
+                    <label class="small text-muted font-weight-bold text-uppercase mb-2">Detailed Response / Triage Steps</label>
+                    <textarea class="form-control p-3 bg-white text-dark border" name="{{ q.id }}" rows="6" placeholder="Type your step-by-step triage analysis and resolution path..."></textarea>
+                  </div>
+                {% endif %}
+
+              </div>
+            </div>
+          {% endfor %}
+
+          <!-- Controls: Strict Forward Only (No Previous Button) -->
+          <div class="d-flex justify-content-between align-items-center flex-wrap mt-4 pt-3 border-top">
+            <span class="text-muted small font-weight-bold"><i class="fas fa-lock mr-1 text-warning"></i> Single-direction progress: You cannot return to a previous question once answered.</span>
+            <div>
+              <button type="button" id="nextButton" class="btn btn-primary px-4 py-2 mr-2 font-weight-bold" style="background-color: #2563eb;">Next Question <i class="fas fa-arrow-right ml-1"></i></button>
+              <button type="submit" id="submitButton" class="btn btn-success px-5 py-2 font-weight-bold" style="display: none; background-color: #16a34a;"><i class="fas fa-paper-plane mr-2"></i>Submit Exam</button>
+            </div>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
   </div>
+</div>
 {% endblock %}
+
 {% block scripts %}
 <script>
-  const cheatCountInput = document.getElementById('cheat_count');
-  const cheatStatus = document.getElementById('cheatStatus');
-  let cheatCount = 0;
+  document.addEventListener('DOMContentLoaded', () => {
+    const questionCards = document.querySelectorAll('.question-card');
+    const totalQuestions = questionCards.length;
+    const counter = document.getElementById('questionCounter');
+    const nextButton = document.getElementById('nextButton');
+    const submitButton = document.getElementById('submitButton');
+    const examForm = document.querySelector('form');
+    const responsesField = document.getElementById('responses_data');
+    const timerEl = document.getElementById('timer');
+    const progressBar = document.getElementById('examProgress');
+    const cheatCountInput = document.getElementById('cheat_count');
+    const cheatingWarning = document.getElementById('cheatingWarning');
+    const cheatingWarningText = document.getElementById('cheatingWarningText');
+    const durationMinutes = parseInt(document.getElementById('duration_minutes').value, 10) || 60;
+    
+    let currentIndex = 0;
+    let timeLeft = durationMinutes * 60;
+    let violations = 0;
 
-  const recordCheat = (reason) => {
-    cheatCount += 1;
-    cheatCountInput.value = cheatCount;
-    cheatStatus.textContent = `Suspicious activity recorded: ${reason}. Events: ${cheatCount}`;
-    cheatStatus.classList.add('font-weight-bold');
-  };
+    const isCurrentQuestionAnswered = () => {
+      const currentCard = questionCards[currentIndex];
+      if (!currentCard) return false;
+      const selected = currentCard.querySelector('input[type="radio"]:checked');
+      const freeTextInput = currentCard.querySelector('textarea');
+      return Boolean(selected || (freeTextInput && freeTextInput.value.trim().length > 0));
+    };
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      recordCheat('Tab hidden or switched');
-    }
-  });
+    const updateActionButtons = () => {
+      const answered = isCurrentQuestionAnswered();
+      const isLast = currentIndex === totalQuestions - 1;
+      nextButton.style.display = isLast ? 'none' : 'inline-block';
+      submitButton.style.display = isLast ? 'inline-block' : 'none';
+      nextButton.disabled = !answered;
+      submitButton.disabled = !answered;
+    };
 
-  document.addEventListener('copy', (e) => {
-    e.preventDefault();
-    recordCheat('Copy prevented');
-  });
+    const updateQuestionView = () => {
+      questionCards.forEach((card, index) => {
+        card.style.display = index === currentIndex ? 'block' : 'none';
+      });
+      counter.textContent = `Question ${currentIndex + 1} of ${totalQuestions}`;
+      progressBar.style.width = `${((currentIndex + 1) / totalQuestions) * 100}%`;
+      updateActionButtons();
+    };
 
-  document.addEventListener('cut', (e) => {
-    e.preventDefault();
-    recordCheat('Cut prevented');
-  });
+    const serializeAnswers = () => {
+      const answerMap = {};
+      questionCards.forEach((card) => {
+        const questionId = card.querySelector('input[name], textarea[name]')?.name;
+        if (!questionId) return;
+        const selected = card.querySelector('input[type="radio"]:checked');
+        if (selected) {
+          answerMap[questionId] = selected.value;
+        } else {
+          const freeTextInput = card.querySelector('textarea');
+          if (freeTextInput) {
+            answerMap[questionId] = freeTextInput.value;
+          }
+        }
+      });
+      responsesField.value = JSON.stringify(answerMap);
+    };
 
-  document.addEventListener('contextmenu', (e) => {
-    e.preventDefault();
-    recordCheat('Context menu blocked');
-  });
-
-  document.addEventListener('keydown', (e) => {
-    const blocked = ['F12', 'u', 'U'];
-    if (blocked.includes(e.key) || ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'a'].includes(e.key.toLowerCase()))) {
-      e.preventDefault();
-      recordCheat('Restricted key prevented');
-    }
-  });
-
-  window.addEventListener('blur', () => recordCheat('Window lost focus'));
-  window.addEventListener('pagehide', () => recordCheat('Page hidden'));
-
-  const questionCards = document.querySelectorAll('.question-card');
-  const totalQuestions = questionCards.length;
-  const counter = document.getElementById('questionCounter');
-  const nextButton = document.getElementById('nextButton');
-  const submitButton = document.getElementById('submitButton');
-  const responsesField = document.getElementById('responses_data');
-  const examForm = document.querySelector('form');
-  let currentIndex = 0;
-
-  const updateQuestionView = () => {
-    questionCards.forEach((card, index) => {
-      card.style.display = index === currentIndex ? 'block' : 'none';
-    });
-    counter.textContent = `Question ${currentIndex + 1} of ${totalQuestions}`;
-    nextButton.style.display = currentIndex === totalQuestions - 1 ? 'none' : 'inline-block';
-    submitButton.style.display = currentIndex === totalQuestions - 1 ? 'block' : 'none';
-    window.history.pushState(null, '', window.location.href);
-  };
-
-  const serializeAnswers = () => {
-    const answerMap = {};
-    questionCards.forEach((card) => {
-      const questionId = card.querySelector('input, textarea')?.name;
-      if (!questionId) {
+    nextButton.addEventListener('click', () => {
+      if (!isCurrentQuestionAnswered()) {
+        window.alert('Please provide an answer before advancing to the next question.');
         return;
       }
-      const selected = card.querySelector('input[type="radio"]:checked');
-      if (selected) {
-        answerMap[questionId] = selected.value;
-      } else {
-        const textInput = card.querySelector('input[type="text"]');
-        if (textInput) {
-          answerMap[questionId] = textInput.value;
-        }
+      serializeAnswers();
+      if (currentIndex < totalQuestions - 1) {
+        currentIndex += 1;
+        updateQuestionView();
       }
     });
-    responsesField.value = JSON.stringify(answerMap);
-  };
 
-  nextButton.addEventListener('click', () => {
-    const currentCard = questionCards[currentIndex];
-    const selected = currentCard.querySelector('input[type="radio"]:checked');
-    const textInput = currentCard.querySelector('input[type="text"]');
+    examForm.addEventListener('submit', (event) => {
+      if (!isCurrentQuestionAnswered()) {
+        event.preventDefault();
+        window.alert('Please answer the current question before submitting.');
+        return;
+      }
+      serializeAnswers();
+    });
 
-    if (!selected && (!textInput || !textInput.value.trim())) {
-      alert('Please answer this question before moving on.');
-      return;
+    questionCards.forEach((card) => {
+      card.addEventListener('change', updateActionButtons);
+      card.addEventListener('input', updateActionButtons);
+    });
+
+    // Countdown Timer
+    setInterval(() => {
+      timeLeft = Math.max(0, timeLeft - 1);
+      const mins = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+      const secs = String(timeLeft % 60).padStart(2, '0');
+      timerEl.textContent = `${mins}:${secs}`;
+      if (timeLeft <= 300) {
+        timerEl.classList.remove('text-primary');
+        timerEl.classList.add('text-danger');
+      }
+      if (timeLeft === 0) {
+        window.alert("Time limit reached! Submitting exam automatically.");
+        serializeAnswers();
+        examForm.submit();
+      }
+    }, 1000);
+
+    function switchCodeLang(questionId, lang, labelText) {
+      const titleEl = document.getElementById('lang_title_' + questionId);
+      const areaEl = document.getElementById('code_area_' + questionId);
+      if (!titleEl || !areaEl) return;
+      
+      let icon = 'fab fa-python text-success';
+      let fileExt = 'solution.py';
+      let placeholder = '# Write Python 3 script code here...';
+
+      if (lang === 'bash') {
+        icon = 'fas fa-terminal text-warning';
+        fileExt = 'solution.sh';
+        placeholder = '#!/bin/bash\n# Write Shell / Bash script code here...';
+      } else if (lang === 'powershell') {
+        icon = 'fas fa-bolt text-primary';
+        fileExt = 'solution.ps1';
+        placeholder = '# Write PowerShell script code here...';
+      } else if (lang === 'cmd') {
+        icon = 'fas fa-desktop text-secondary';
+        fileExt = 'solution.bat';
+        placeholder = '@echo off\nREM Write Windows CMD batch script code here...';
+      }
+
+      titleEl.innerHTML = `<i class="${icon} mr-2"></i>${fileExt} (${labelText})`;
+      if (!areaEl.value) {
+        areaEl.placeholder = placeholder;
+      }
     }
 
-    serializeAnswers();
-    currentIndex = Math.min(totalQuestions - 1, currentIndex + 1);
+    // Anti-Cheat Traps
+    document.addEventListener('copy', (e) => { e.preventDefault(); handleViolation("Copying text is prohibited"); });
+    document.addEventListener('cut', (e) => { e.preventDefault(); handleViolation("Cutting text is prohibited"); });
+    document.addEventListener('paste', (e) => { e.preventDefault(); handleViolation("Pasting text is prohibited"); });
+    document.addEventListener('contextmenu', (e) => { e.preventDefault(); handleViolation("Right click context menu disabled"); });
+
+    function handleViolation(reason) {
+      violations++;
+      cheatCountInput.value = violations;
+      cheatingWarning.style.display = 'block';
+      cheatingWarningText.textContent = `Violation detected (${reason}). Total warnings: ${violations} / 3.`;
+      
+      if (violations >= 3) {
+        window.alert("Maximum proctoring violations (3) reached! Exam auto-submitting.");
+        serializeAnswers();
+        examForm.submit();
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === 'hidden') {
+        handleViolation("Browser tab switched or window minimized");
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      handleViolation("Window focus lost");
+    });
+
     updateQuestionView();
   });
-
-  examForm.addEventListener('submit', (event) => {
-    serializeAnswers();
-    const unanswered = Array.from(questionCards).some((card) => {
-      const selected = card.querySelector('input[type="radio"]:checked');
-      const textInput = card.querySelector('input[type="text"]');
-      return !selected && (!textInput || !textInput.value.trim());
-    });
-    if (unanswered) {
-      event.preventDefault();
-      alert('Please answer all questions before submitting.');
-    }
-  });
-
-  questionCards.forEach((card) => {
-    card.addEventListener('change', serializeAnswers);
-  });
-
-  window.addEventListener('popstate', (event) => {
-    window.history.pushState(null, '', window.location.href);
-  });
-
-  updateQuestionView();
 </script>
 {% endblock %}

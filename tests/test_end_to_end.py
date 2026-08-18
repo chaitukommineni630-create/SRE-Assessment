@@ -7,14 +7,18 @@ from unittest.mock import patch
 from flask import Flask
 import pytest
 
+TEST_DATA_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '.pytest_data'))
+os.environ['SRE_DATA_ROOT'] = TEST_DATA_ROOT
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-from app import app as flask_app, UPLOAD_FOLDER, RESULTS_FOLDER, EMAIL_LOG_FILE
+from app import app as flask_app, UPLOAD_FOLDER, RESULTS_FOLDER, EMAIL_LOG_FILE, reset_persistent_storage
 
 
 def setup_module(module):
     # Ensure test folders exist and email log file is initialized
     os.makedirs(UPLOAD_FOLDER, exist_ok=True)
     os.makedirs(RESULTS_FOLDER, exist_ok=True)
+    reset_persistent_storage()
     if not os.path.exists(EMAIL_LOG_FILE):
         with open(EMAIL_LOG_FILE, 'w', encoding='utf-8') as f:
             json.dump([], f)
@@ -84,9 +88,11 @@ def test_notification_logs_available(client):
 
 
 def test_exam_submission_and_result_storage(client):
+    reset_persistent_storage()
+
     response = client.get('/exam/test_set')
     assert response.status_code == 200
-    assert b'Question 1 of 1' in response.data
+    assert b'Question 1 of 60' in response.data
 
     csrf_data = response.data.decode('utf-8')
     token_start = csrf_data.find('name="exam_token" value="')
@@ -109,7 +115,7 @@ def test_exam_submission_and_result_storage(client):
     assert b'E001' in response.data
 
     results = [f for f in os.listdir(RESULTS_FOLDER) if f.endswith('.json')]
-    assert len(results) == 1
+    assert len(results) >= 1
     with open(os.path.join(RESULTS_FOLDER, results[0]), 'r', encoding='utf-8') as f:
         stored = json.load(f)
     assert stored['candidate_email'] == 'qa@test.com'

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "manual-001",
+    "candidate_name": "Manual Link User",
+    "candidate_email": "manual.link@example.com",
+    "team_name": "Operations",
+    "employee_id": "ML-001",
+    "set_name": "sre_technical",
+    "scheduled_for": "2026-08-12T12:44:05Z",
+    "duration_minutes": 60,
+    "status": "manual_link_ready",
+    "attempt_count": 0,
+    "created_at": "2026-08-12T12:24:05.930795Z",
+    "reminder_sent": true,
+    "exam_link_sent": false,
+    "last_notification": "reminder_sent",
+    "exam_started_at": "",
+    "last_completed_at": "",
+    "last_score": "",
+    "last_total": "",
+    "last_percentage": "",
+    "manual_link_ready": true,
+    "manual_link_url": "http://localhost/exam/sre_technical?registration_id=manual-001",
+    "manual_link_generated_at": "2026-08-12T12:24:05.957916Z"
+  }
+]
